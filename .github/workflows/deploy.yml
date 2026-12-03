@@ -2,7 +2,7 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ['site/index.html', 'worker/**', 'wrangler.jsonc']
+    paths: ['site/**', 'worker/**', 'wrangler.jsonc']
   workflow_dispatch:
   workflow_call:
 concurrency:
