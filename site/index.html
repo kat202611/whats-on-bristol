@@ -246,7 +246,7 @@ async function waitForRun(){
   while(Date.now()-t0<15*60e3){
     await new Promise(r=>setTimeout(r,20000));
     let j;try{j=await api('status')}catch(e){continue}
-    if(j.state==='done'){await new Promise(r=>setTimeout(r,30000));await loadSauna(true);sx.msg=j.ok?'Updated with the latest times.':'The recheck ran into a problem, so you\'re seeing the most recent times it has. Ben gets an alert about it.';return}
+    if(j.state==='done'){const was=S&&S.updated;for(let k=0;k<16;k++){await loadSauna(true);if(S&&!S.error&&S.updated!==was)break;await new Promise(r=>setTimeout(r,15000))}sx.msg=!j.ok?'The recheck ran into a problem, so you\'re seeing the most recent times it has. Ben gets an alert about it.':(S&&S.updated!==was?'Updated with the latest times.':'The recheck finished; the new times are still being published. Press Reload in a minute.');return}
   }
   sx.msg='The recheck is taking longer than usual. Press Reload in a few minutes.';
 }
