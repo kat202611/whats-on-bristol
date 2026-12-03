@@ -1,0 +1,10 @@
+{
+  // Cloudflare Worker that serves site/ under a secret path and runs the Recheck button.
+  "name": "whats-on-bristol",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": true },
+  "vars": { "GH_REPO": "kat202611/whats-on-bristol", "COOLDOWN_MIN": "30", "MAX_PER_DAY": "8" }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "whats-on-bristol",
+  "private": true,
+  "scripts": {
+    "sauna": "node scrapers/sauna.js site/sauna.json site/sauna.json",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}
