@@ -1,0 +1,32 @@
+name: Deploy site
+on:
+  push:
+    branches: [main]
+    paths: ['site/index.html', 'worker/**', 'wrangler.jsonc']
+  workflow_dispatch:
+  workflow_call:
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}   # pick up data just committed by the refresh job
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-audit --no-fund
+      - run: npx wrangler deploy
+      - name: Set the Worker's secrets
+        env:
+          SITE_KEY: ${{ secrets.SITE_KEY }}
+          WORKER_GH_TOKEN: ${{ secrets.WORKER_GH_TOKEN }}
+        run: |
+          node -e 'require("fs").writeFileSync("/tmp/s.json", JSON.stringify({SITE_KEY: process.env.SITE_KEY, GH_TOKEN: process.env.WORKER_GH_TOKEN}))'
+          npx wrangler secret bulk /tmp/s.json
+          rm /tmp/s.json
