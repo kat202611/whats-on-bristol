@@ -1,0 +1,43 @@
+name: Sauna refresh
+on:
+  schedule:
+    - cron: '47 8 * * *'   # 08:47 UTC: 8:47 in winter, 9:47 in summer (GitHub may start it a little late)
+  workflow_dispatch:        # the page's "Recheck now" button (via the Worker) and the Actions tab
+concurrency:
+  group: sauna
+  cancel-in-progress: false
+permissions:
+  contents: write
+  issues: write
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Read the sauna sites
+        id: run
+        shell: bash
+        run: node scrapers/sauna.js site/sauna.json site/sauna.json | tee /tmp/report.txt
+      - name: Alerts for broken venues
+        if: always()
+        continue-on-error: true
+        run: node scrapers/alerts.js sauna /tmp/report.txt "${{ steps.run.outcome }}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Save the new data
+        run: |
+          git config user.name "wob-bot"
+          git config user.email "wob-bot@users.noreply.github.com"
+          git add site/sauna.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Sauna refresh"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1
+  deploy:
+    needs: scrape
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
