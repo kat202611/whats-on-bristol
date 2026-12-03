@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>What's on Bristol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively but tidy, like a good studio noticeboard
+   IDEA: a printed weekly class timetable pinned by the studio door
+   PICTURE: the schedule itself, with big hanging condensed times
+   COLOUR and TYPE: cobalt band, white page, hot-pink accent; one colour per tag; Archivo condensed + Inter
+   LAYOUT: band with title and view switch, filter row, then the list or month grid at full width */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1016);--ink:light-dark(#15161c,#eef0f6);--soft:light-dark(#5d6070,#a3a7b8);
+--line:light-dark(#e6e7ee,#252836);--card:light-dark(#f6f7fb,#171925);
+--band:light-dark(#2a3bff,#1d2ad6);--onband:#ffffff;--accent:#ff4f8b;
+--dance:#ff4f8b;--aerial:#3d63ff;--acro:#ff8a1c;--yoga:#16a36b;--pilates:#9b5de5;--strength:#e5383b;--meditation:#0aa5c8;--craft:#c8643b;--running:#0f9fb5;--sauna:#d9480f;--art:#b5179e;--games:#2b9348;--other:#7a8197}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--onband);padding-bottom:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 24px}
+h1{font:800 clamp(34px,6vw,52px)/1.05 Archivo,sans-serif;font-stretch:80%;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{margin:6px 0 0;opacity:.85;font-size:15px}
+.views{display:flex;gap:4px;margin-top:22px}
+.views a{font:700 17px/1 Archivo,sans-serif;color:var(--onband);text-decoration:none;padding:14px 20px 16px;border-radius:12px 12px 0 0;opacity:.8}
+.views a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+.views a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:20px;padding-bottom:6px}
+.chip{appearance:none;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:500 15px/1 Inter,sans-serif;padding:0 14px;min-height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--c,var(--ink));border-color:var(--c,var(--ink));color:#fff}
+.chip[aria-pressed=true] i{background:#fff}
+.chip:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+select{font:500 15px Inter,sans-serif;min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.clear{border:0;background:none;color:var(--soft);font:500 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:40px}
+main.band{padding-top:12px}
+h2{font:800 clamp(26px,3.4vw,34px)/1.1 Archivo,sans-serif;font-stretch:85%;margin:18px 0 4px}
+.meta{color:var(--soft);font-size:15px;margin:0 0 14px}
+.list{list-style:none;margin:0;padding:0}
+.ev{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:4px 18px;padding:16px 0;border-top:1px solid var(--line);align-items:start}
+.ev .t{font:800 30px/1 Archivo,sans-serif;font-stretch:75%;white-space:nowrap}
+.ev .t small{display:block;font:500 13px/1.6 Inter,sans-serif;color:var(--soft);font-stretch:100%}
+.ev h3{margin:0;font:700 19px/1.25 Archivo,sans-serif}
+.ev .w{color:var(--soft);font-size:15px;margin-top:2px}
+.ev .w b{color:var(--ink);font-weight:600;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font:600 12.5px/1 Inter,sans-serif;padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:color-mix(in srgb,var(--c) 75%,var(--ink))}
+.tag.beg{--c:var(--ink);background:transparent;border:1px solid var(--line);color:var(--soft)}
+.book{align-self:center;font:600 15px Inter,sans-serif;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:10px 16px;white-space:nowrap}
+.book:hover{background:var(--ink);color:var(--bg)}
+.ev.past{opacity:.45}
+.empty{padding:28px;border-radius:16px;background:var(--card);color:var(--soft)}
+.more{margin:10px 0 0;border:0;background:none;color:var(--ink);font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+.wkjump{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.wkjump button{appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border-radius:999px;cursor:pointer}
+.wk{margin-top:22px;scroll-margin-top:12px}
+.wk-h{position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:10px 0 8px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.wk-h small{font:500 14px Inter,sans-serif;color:var(--soft)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:2px solid var(--ink)}
+.col{border-right:1px solid var(--line);padding:8px 6px 14px;min-height:140px;display:flex;flex-direction:column;gap:6px}
+.col:last-child{border-right:0}
+.col.past{opacity:.45}
+.dh{font:600 13px Inter,sans-serif;color:var(--soft);display:flex;align-items:baseline;gap:6px;margin-bottom:2px}
+.dh b{font:800 22px/1 Archivo,sans-serif;font-stretch:80%;color:var(--ink)}
+.col.today .dh b{color:var(--onband);background:var(--band);border-radius:6px;padding:2px 6px}
+.col.wkend{background:color-mix(in srgb,var(--card) 70%,transparent)}
+.ce{display:block;text-decoration:none;color:var(--ink);border-left:3px solid var(--c);padding:3px 0 4px 7px;border-radius:2px;font-size:13.5px;line-height:1.3}
+.ce:hover{background:color-mix(in srgb,var(--c) 10%,transparent)}
+.ce b{display:block;font:700 13px Inter,sans-serif}
+.ce small{display:block;color:var(--soft);font-size:12.5px;margin-top:1px}
+.none{color:var(--soft);font-size:13px}
+.horizon{margin-top:22px}
+footer.band{border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+footer a{color:var(--ink)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+.hid{columns:2 320px;margin:10px 0 0;padding:0;list-style:none}.hid li{break-inside:avoid;padding:3px 0}
+.src{display:flex;flex-wrap:wrap;gap:6px 20px;margin:8px 0 0;padding:0;list-style:none}
+@media(max-width:760px){.week{grid-template-columns:minmax(0,1fr)}.col{flex-direction:row;flex-wrap:wrap;min-height:0;border-right:0;border-bottom:1px solid var(--line);padding:10px 0;gap:6px 12px}.dh{flex-direction:column;align-items:flex-start;width:52px;gap:2px;margin:0}.col .evs{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}.col.wkend{background:none}.col.past{display:none}.ce{font-size:15px}.ce b{font-size:14px}.ce small{font-size:13px}}
+@media(max-width:600px){.ev{grid-template-columns:72px minmax(0,1fr)}.ev .t{font-size:25px}.book{grid-column:2;justify-self:start;padding:8px 14px;margin-top:6px}.views a{padding:12px 16px 14px}.sep{display:none}.filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:10px}.filters>*{flex:none}}
+.courses{margin-top:40px;padding-top:8px;border-top:3px solid var(--ink)}
+.co{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:4px 18px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.co .d{font:800 22px/1.05 Archivo,sans-serif;font-stretch:75%}.co .d small{display:block;font:500 13px/1.6 Inter,sans-serif;color:var(--soft)}
+.co h3{margin:0;font:700 18px/1.25 Archivo,sans-serif}.co .w{color:var(--soft);font-size:15px;margin-top:2px}
+.left{color:var(--accent);font-weight:600;white-space:nowrap}.cnote{color:var(--soft);font-size:15px;margin:12px 0 0}
+@media(max-width:600px){.co{grid-template-columns:72px minmax(0,1fr)}.co .book{grid-column:2;justify-self:start;padding:8px 14px;margin-top:6px}}
+.sx{margin-top:18px}
+.sx-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;justify-content:space-between}
+.sx-top h2{margin:0}
+.days{display:flex;gap:8px;overflow-x:auto;padding:14px 0 10px;scrollbar-width:thin}
+.days button{flex:none;appearance:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:8px 12px;min-width:64px;min-height:56px;cursor:pointer;font:500 13px Inter,sans-serif;text-align:center}
+.days button b{display:block;font:800 20px/1.1 Archivo,sans-serif;font-stretch:80%}
+.days button i{display:block;font-style:normal;font-size:11.5px;color:var(--soft)}
+.days button[aria-pressed=true]{background:var(--sauna);border-color:var(--sauna);color:#fff}
+.days button[aria-pressed=true] i{color:#fff}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{appearance:none;border:0;background:none;color:var(--ink);font:500 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;margin-top:14px}
+.vc{border:1.5px solid var(--line);border-radius:16px;padding:14px 14px 12px;border-top:5px solid var(--sauna)}
+.vc h3{margin:0;font:700 18px/1.2 Archivo,sans-serif}
+.vc .w{color:var(--soft);font-size:14px;margin:2px 0 10px}
+.slots{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:inline-flex;flex-direction:column;text-decoration:none;color:var(--ink);border:1.5px solid color-mix(in srgb,var(--sauna) 45%,var(--line));border-radius:10px;padding:5px 9px;min-width:70px}
+.sl:hover{background:color-mix(in srgb,var(--sauna) 12%,transparent)}
+.sl b{font:700 15px Inter,sans-serif}.sl small{font-size:12px;color:var(--soft)}
+.sl.low small{color:var(--accent);font-weight:600}
+.nos{margin-top:16px;color:var(--soft);font-size:14.5px}
+.recheck{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--soft);font-size:14px}
+.recheck button{appearance:none;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:999px;font:600 14px Inter,sans-serif;padding:0 14px;min-height:40px;cursor:pointer}
+.howto{margin-top:10px;padding:12px 14px;background:var(--card);border-radius:12px;font-size:14.5px}
+.recheck button[disabled]{opacity:.55;cursor:default}
+.sxmsg{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:14.5px;background:color-mix(in srgb,var(--sauna) 10%,transparent);color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){.ev{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>What's on Bristol</h1><p class="sub" id="sub">Classes worth leaving the house for</p></div>
+  </div>
+  <nav class="views" aria-label="View">
+    <a href="#tonight" id="v-tonight">Tonight</a>
+    <a href="#calendar" id="v-calendar">Week by week</a>
+    <a href="#sauna" id="v-sauna">Sauna</a>
+  </nav>
+</div></header>
+<div class="band filters wrap" id="filters" role="group" aria-label="Filters"></div>
+<main class="band"><div class="wrap" id="view"><p class="meta">Loading classes…</p></div></main>
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+<script>
+{
+const TAGS=[['dance','Dance'],['aerial','Aerial'],['acro','Acro'],['yoga','Yoga'],['pilates','Pilates'],['strength','Strength'],['running','Running'],['craft','Craft'],['art','Art'],['games','Games']];
+const TL=Object.fromEntries(TAGS);TL.other='Other';TL.meditation='Meditation';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const nice=d=>`${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()].slice(0,3)}`;
+const hm=s=>s?s.slice(11,16):'';
+let store={};try{store=JSON.parse(localStorage.getItem('wob')||'{}')}catch(e){}
+const st={tags:new Set(store.tags||[]),beg:!!store.beg,where:store.where||'',early:false};
+const save=()=>{try{localStorage.setItem('wob',JSON.stringify({tags:[...st.tags],beg:st.beg,where:st.where}))}catch(e){}};
+let D={events:[],hidden:[],sources:[]};
+
+const ok=e=>(!st.tags.size||e.tags.some(t=>st.tags.has(t)))&&(!st.beg||e.beginner)&&(!st.where||e.source===st.where);
+const shown=()=>D.events.filter(ok);
+
+function filters(){
+  const f=document.getElementById('filters');
+  f.innerHTML=TAGS.map(([k,l])=>`<button class="chip" style="--c:var(--${k})" data-tag="${k}" aria-pressed="${st.tags.has(k)}"><i></i>${l}</button>`).join('')
+   +`<span class="sep"></span><button class="chip" data-beg aria-pressed="${st.beg}">Beginner-friendly</button>`
+   +`<select id="where" aria-label="Venue"><option value="">All venues</option>${D.sources.map(s=>`<option value="${esc(s.id)}"${st.where===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`
+   +(st.tags.size||st.beg||st.where?'<button class="clear" data-clear>Clear filters</button>':'');
+}
+document.getElementById('filters').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.tag){const k=b.dataset.tag;st.tags.has(k)?st.tags.delete(k):st.tags.add(k)}
+  else if('beg' in b.dataset)st.beg=!st.beg;
+  else if('clear' in b.dataset){st.tags.clear();st.beg=false;st.where=''}
+  save();filters();render();
+});
+document.getElementById('filters').addEventListener('change',ev=>{if(ev.target.id==='where'){st.where=ev.target.value;save();filters();render()}});
+
+function row(e,now){
+  const past=now&&e.end&&new Date(e.end)<now;
+  const price=e.price?` · <b>${esc(e.price)}</b>`:'';
+  return `<li class="ev${past?' past':''}"><div class="t">${hm(e.start)}<small>${e.end?'to '+hm(e.end):''}</small></div>
+   <div><h3>${esc(e.title)}</h3><div class="w">${esc(e.venue)}${price}${e.note?' · '+esc(e.note):''}</div>
+   <div class="tags">${e.tags.map(t=>`<span class="tag" style="--c:var(--${esc(t)})">${esc(TL[t]||t)}</span>`).join('')}${e.beginner?'<span class="tag beg">Beginner-friendly</span>':''}</div></div>
+   <a class="book" href="${esc(e.url)}" target="_blank" rel="noopener">Book ↗</a></li>`;
+}
+
+function tonight(){
+  const now=new Date(),today=ymd(now),list=shown();
+  let day=today,evs=list.filter(e=>e.start.slice(0,10)===today),title='Tonight';
+  if(!evs.some(e=>new Date(e.end||e.start)>now)){
+    const next=list.map(e=>e.start.slice(0,10)).filter(d=>d>today).sort()[0];
+    if(next){day=next;evs=list.filter(e=>e.start.slice(0,10)===next);title=next===ymd(new Date(now.getTime()+864e5))?'Tomorrow':'Next up'}
+  }
+  const d=new Date(day+'T12:00');
+  const wknd=[0,6].includes(d.getDay()),cut=wknd?0:17;
+  if(wknd&&title==='Tonight')title='Today';
+  const evening=evs.filter(e=>+e.start.slice(11,13)>=cut&&(day!==today||new Date(e.end||e.start)>now||+e.start.slice(11,13)>=17)),earlier=evs.filter(e=>+e.start.slice(11,13)<cut&&(day!==today||new Date(e.end||e.start)>now));
+  const body=evening.length?`<ul class="list">${evening.map(e=>row(e,day===today?now:null)).join('')}</ul>`:`<div class="empty">Nothing ${wknd?'today':'this evening'} that matches your filters.</div>`;
+  const early=earlier.length?(st.early?`<h2>Earlier in the day</h2><ul class="list">${earlier.map(e=>row(e,now)).join('')}</ul>`:`<button class="more" data-early>Show ${earlier.length} daytime class${earlier.length>1?'es':''} too</button>`):'';
+  return `<h2>${title}, ${nice(d)}</h2><p class="meta">${evening.length} class${evening.length===1?'':'es'} ${wknd?'today':'from 5pm'}${st.tags.size||st.beg||st.where?', filtered':''}</p>${body}${early}`;
+}
+
+function calendar(){
+  const now=new Date(),today=ymd(now),list=shown();
+  const by={};for(const e of list)(by[e.start.slice(0,10)]??=[]).push(e);
+  const mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7));
+  const lastData=list.reduce((m,e)=>e.start>m?e.start:m,today).slice(0,10);
+  const weeks=[];
+  for(let w=0;w<8;w++){const s=new Date(mon);s.setDate(mon.getDate()+7*w);if(w>0&&ymd(s)>lastData)break;weeks.push(s)}
+  const label=(s,i)=>i===0?'This week':i===1?'Next week':'w/c '+s.getDate()+' '+MN[s.getMonth()].slice(0,3);
+  const jump=`<div class="wkjump" role="group" aria-label="Jump to week">${weeks.map((s,i)=>`<button data-wk="${i}">${label(s,i)}</button>`).join('')}</div>`;
+  const body=weeks.map((s,i)=>{
+    const e7=new Date(s);e7.setDate(s.getDate()+6);let n=0;
+    const cols=[...Array(7)].map((_,j)=>{const d=new Date(s);d.setDate(s.getDate()+j);const k=ymd(d);
+      const evs=(by[k]||[]).sort((a,b)=>a.start.localeCompare(b.start));n+=evs.length;
+      return `<div class="col${k<today?' past':''}${k===today?' today':''}${j>4?' wkend':''}"><div class="dh">${DN[d.getDay()]} <b>${d.getDate()}</b></div><div class="evs">${
+        evs.length?evs.map(e=>`<a class="ce" style="--c:var(--${esc(e.tags[0])})" href="${esc(e.url)}" target="_blank" rel="noopener"><b>${hm(e.start)}</b>${esc(e.title)}<small>${esc(e.venue)}${e.price?' · '+esc(e.price):''}</small></a>`).join(''):(k<today?'':'<span class="none">Nothing listed</span>')}</div></div>`}).join('');
+    return `<section class="wk" id="wk${i}"><h2 class="wk-h">${label(s,i)} <small>${s.getDate()} ${MN[s.getMonth()].slice(0,3)} – ${e7.getDate()} ${MN[e7.getMonth()].slice(0,3)} · ${n} session${n===1?'':'s'}</small></h2><div class="week">${cols}</div></section>`}).join('');
+  return jump+body+`<p class="meta horizon">Most venues publish two to three weeks ahead, so later weeks fill in as the listings refresh.</p>`;
+}
+
+function courses(){
+  const today=ymd(new Date());
+  const list=(D.courses||[]).filter(c=>c.start>=today&&(!st.tags.size||c.tags.some(t=>st.tags.has(t)))&&(!st.where||c.source===st.where)).sort((a,b)=>a.start.localeCompare(b.start));
+  const notes=(D.course_notes||[]).filter(n=>(!st.where||n.source===st.where)&&(!st.tags.size||st.tags.has('dance')));
+  if(!list.length&&!notes.length)return '';
+  return `<section class="courses"><h2>Courses starting soon</h2><p class="meta">Multi-week courses, weekend workshops and masterclasses you can still book</p>
+   ${list.length?`<ul class="list">${list.map(c=>{const d=new Date(c.start+'T12:00');return `<li class="co"><div class="d">${d.getDate()} ${MN[d.getMonth()].slice(0,3)}<small>${DN[d.getDay()]}${d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():''}</small></div>
+    <div><h3>${esc(c.title)}</h3><div class="w">${esc(c.when)} · ${esc(c.venue)}${c.price?` · <b>${esc(c.price)}</b>`:''}${c.places?` · <span class="left">${esc(c.places)}</span>`:''}</div>
+    <div class="tags">${c.tags.map(t=>`<span class="tag" style="--c:var(--${esc(t)})">${esc(TL[t]||t)}</span>`).join('')}${c.mixed?'<span class="tag beg">Mix of throwing and hand-building</span>':''}</div></div>
+    <a class="book" href="${esc(c.url)}" target="_blank" rel="noopener">Book ↗</a></li>`}).join('')}</ul>`:'<div class="empty">No courses match your filters.</div>'}
+   ${notes.map(n=>`<p class="cnote">${esc(n.text)} <a href="${esc(n.url)}" target="_blank" rel="noopener">Check AE's timetable ↗</a></p>`).join('')}</section>`;
+}
+
+let S=null,sx={day:null,eve:true,busy:false,msg:''};
+const RMSG={cooldown:'',running:'A recheck is already running. It takes about 5 minutes.',error:'Couldn\'t start a recheck just now. Try again in a few minutes.'};
+async function api(path,opt){const r=await fetch('api/'+path,opt);return r.json()}
+async function recheck(){
+  if(sx.busy)return;
+  sx.busy=true;sx.msg='Starting a recheck…';render();
+  try{
+    const j=await api('recheck',{method:'POST'});
+    if(j.status==='started'||j.status==='running'){sx.msg=j.status==='running'?RMSG.running:'Recheck started. It takes about 5 minutes; this page will update itself when it\'s done.';render();await waitForRun()}
+    else if(j.status==='cooldown'){sx.msg=`Saunas were checked ${j.minutes} min ago. To go easy on the venues' sites, you can recheck again in ${j.wait} min.`}
+    else sx.msg=RMSG.error;
+  }catch(e){sx.msg=RMSG.error}
+  sx.busy=false;render();
+}
+async function waitForRun(){
+  const t0=Date.now();
+  while(Date.now()-t0<15*60e3){
+    await new Promise(r=>setTimeout(r,20000));
+    let j;try{j=await api('status')}catch(e){continue}
+    if(j.state==='done'){await new Promise(r=>setTimeout(r,30000));await loadSauna(true);sx.msg=j.ok?'Updated with the latest times.':'The recheck ran into a problem, so you\'re seeing the most recent times it has. Ben gets an alert about it.';return}
+  }
+  sx.msg='The recheck is taking longer than usual. Press Reload in a few minutes.';
+}
+async function loadSauna(force){try{const r=await fetch('sauna.json'+(force?'?t='+Date.now():''),{cache:force?'no-store':'default'});S=await r.json()}catch(e){S={error:true}}}
+function sauna(){
+  if(!S)return '<p class="meta">Loading sauna availability…</p>';
+  if(S.error)return '<div class="empty">Couldn\'t load sauna availability. Try Reload.</div>';
+  const now=new Date(),today=ymd(now),nowHM=pad(now.getHours())+':'+pad(now.getMinutes());
+  const days=[];for(let i=0;i<15;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);const k=ymd(d);if(k>S.checked_until)break;days.push(d)}
+  if(!sx.day||sx.day<today)sx.day=today;
+  const ok=s=>(!sx.eve||s.start>='17:00')&&!(s.date===today&&s.start<nowHM);
+  const cnt=k=>new Set(S.slots.filter(s=>s.date===k&&ok(s)).map(s=>s.v)).size;
+  const sel=S.slots.filter(s=>s.date===sx.day&&ok(s));
+  const byV={};for(const s of sel)(byV[s.v]??=[]).push(s);
+  const up=new Date(S.updated);
+  const dlab=(d,i)=>i===0?'Today':i===1?'Tmrw':DN[d.getDay()];
+  const vs=S.venues.filter(v=>byV[v.id]),none=S.venues.filter(v=>!byV[v.id]);
+  const sd=new Date(sx.day+'T12:00');
+  return `<section class="sx"><div class="sx-top"><h2>Sauna availability</h2>
+   <div class="recheck">Checked ${nice(up)}, ${pad(up.getHours())}:${pad(up.getMinutes())} <button data-sxreload>Reload</button><button data-sxhow${sx.busy?' disabled':''}>${sx.busy?'Checking…':'Recheck now'}</button></div></div>
+   ${sx.msg?`<div class="sxmsg" role="status">${esc(sx.msg)}</div>`:''}
+   <div class="days" role="group" aria-label="Day">${days.map((d,i)=>{const k=ymd(d),n=cnt(k);return `<button data-sxday="${k}" aria-pressed="${k===sx.day}">${dlab(d,i)}<b>${d.getDate()}</b><i>${n?n+' open':'none'}</i></button>`}).join('')}</div>
+   <div class="seg" role="group" aria-label="Time of day"><button data-sxeve="1" aria-pressed="${sx.eve}">Evening (from 5pm)</button><button data-sxeve="0" aria-pressed="${!sx.eve}">All day</button></div>
+   <p class="meta" style="margin-top:14px">${nice(sd)}: ${vs.length?`${vs.length} of ${S.venues.length} saunas have space`:'no sauna slots with space'}${sx.eve?' after 5pm':''}</p>
+   <div class="vgrid">${vs.map(v=>`<div class="vc"><h3>${esc(v.name)}</h3><div class="w">${esc(v.area)}${v.area?' · ':''}${esc(v.price)} · ${esc(v.note)}</div><div class="slots">${byV[v.id].map(s=>`<a class="sl${s.spots!=null&&s.spots<=3?' low':''}" href="${esc(s.url||v.url)}" target="_blank" rel="noopener" title="${esc(s.label||'')}"><b>${esc(s.start)}</b><small>${s.spots!=null?s.spots+' left':'space'}${s.label?' · '+esc(s.label):''}</small></a>`).join('')}</div></div>`).join('')}</div>
+   ${none.length?`<p class="nos">Nothing with space${sx.eve?' after 5pm':''}: ${none.map(v=>esc(v.name+(v.area?' ('+v.area+')':''))).join(', ')}.</p>`:''}
+   <p class="meta" style="margin-top:14px">Only shows sessions with space. Women-only, men-only, trans-only, private hire and group sessions are left out. Checked up to ${nice(new Date(S.checked_until+'T12:00'))}.</p></section>`;
+}
+
+const viewEl=document.getElementById('view');
+viewEl.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if('early' in b.dataset){st.early=true;render()}
+  if(b.dataset.sxday){sx.day=b.dataset.sxday;render()}
+  if(b.dataset.sxeve){sx.eve=b.dataset.sxeve==='1';render()}
+  if('sxhow' in b.dataset){recheck()}
+  if('sxreload' in b.dataset){b.textContent='Reloading…';loadSauna(true).then(render)}
+  if(b.dataset.wk)document.getElementById('wk'+b.dataset.wk)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+});
+
+function render(){
+  const v=location.hash==='#calendar'?'calendar':location.hash==='#sauna'?'sauna':'tonight';
+  document.getElementById('filters').hidden=v==='sauna';
+  if(v==='sauna'&&!S)loadSauna().then(render);
+  for(const id of ['tonight','calendar','sauna'])document.getElementById('v-'+id).toggleAttribute('aria-current',false);
+  document.getElementById('v-'+v).setAttribute('aria-current','page');
+  viewEl.innerHTML=v==='sauna'?sauna():(v==='calendar'?calendar():tonight())+courses();
+}
+window.addEventListener('hashchange',render);
+
+function foot(){
+  const up=new Date(D.updated);
+  const reasons={};for(const h of D.hidden){const s=D.sources.find(x=>x.id===h.source)?.name||h.source;(reasons[s+' — '+h.reason]??=new Set()).add(h.title)}
+  document.getElementById('foot').innerHTML=`<p>Listings last updated ${nice(up)} at ${pad(up.getHours())}:${pad(up.getMinutes())}. Always check times on the venue's booking page.</p>
+   <ul class="src">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> · ${s.until==='weekly'?'weekly timetable':/^\d{4}-/.test(s.until)?'listed to '+esc(nice(new Date(s.until+'T12:00'))):esc(s.until)}</li>`).join('')}</ul>
+   <details><summary>Hidden by your rules (${D.hidden.length} sessions)</summary><ul class="hid">${Object.entries(reasons).sort().map(([k,v])=>`<li><b>${esc(k)}</b>: ${esc([...v].slice(0,6).join(', '))}${v.size>6?'…':''}</li>`).join('')}</ul></details>`;
+}
+
+fetch('data.json').then(r=>r.json()).then(j=>{D=j;filters();render();foot()}).catch(()=>{viewEl.innerHTML='<div class="empty">Couldn\'t load the listings. Try refreshing.</div>'});
+}
+</script>
+</body>
+</html>
