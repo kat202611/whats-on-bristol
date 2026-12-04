@@ -684,12 +684,95 @@ async function potstop(S) {
   return {events: [], courses: [], allowEmpty: true, until: `website being rebuilt, bookings by email (${email})`};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay, potstop};
-// testing only (DUMP set): fetch feeds of sources not built yet, to see their raw data
-if (process.env.DUMP) Object.assign(SOURCES, {
-  rwa: async S => { await S.get('https://www.rwa.org.uk/collections/drawing-school-course/products.json'); throw new Error('dump only'); },
-  commpottery: async S => { await S.get('https://www.thecommunitypottery.co.uk/collections/classes-and-workshops/products.json'); throw new Error('dump only'); },
-});
+// "15th Feb", "22nd March 2027", "11 March 2027" -> YYYY-MM-DD (year from the text, else the next one)
+function dmy(s, fallbackYear) {
+  const m = String(s).match(new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_RE}(?:\\s+(20\\d\\d))?`, 'i'));
+  return m ? (m[3] || fallbackYear ? `${m[3] || fallbackYear}-${pad(monthNum(m[2]))}-${pad(m[1])}` : ymdFor(monthNum(m[2]), +m[1])) : null;
+}
+
+async function commpottery(S) {
+  const base = 'https://www.thecommunitypottery.co.uk/collections/classes-and-workshops';
+  const venue = "The Community Pottery, St Anne's House";
+  const products = (await S.get(`${base}/products.json`)).products || [];
+  if (!products.length) throw new Error('no products');
+  const courses = [];
+  for (const p of products) {
+    if (!/course/i.test(p.product_type || '') && !(p.tags || []).includes('courses')) continue;
+    const text = stripTags(p.body_html).replace(/\s+/g, ' ');
+    const available = (p.variants || []).some(v => v.available);
+    const kind = clayKind(p.title + ' ' + text.slice(0, 400));
+    const yr = (text.match(/\b(20\d\d)\b/) || p.title.match(/\b(20\d\d)\b/) || [])[1];
+    const wm = text.match(new RegExp(`When:\\s*${WEEKDAY_RE}\\w*\\s+(?:evenings?|mornings?|afternoons?)?,?\\s*(.+?)(?:Duration:|Materials:|$)`, 'i'));
+    let c = null;
+    if (wm) {
+      // weekly course: "Monday evenings, 15th Feb to 22nd March 2027 6:00pm-9:00pm"
+      const range = wm[2];
+      const [d1s, d2s] = range.split(/\s+(?:to|-|–)\s+(?=\d)/);
+      const end = dmy(d2s, yr), start = dmy(d1s, (end || '').slice(0, 4) || yr);
+      const tr = amPmRange(range);
+      if (!start || !end) { S.log(`commpottery: no dates in "${p.title}"`); continue; }
+      const wd = WEEKDAYS[weekdayNum(wm[1])] || WEEKDAYS[weekday(start)];
+      const slot = (p.title.match(/-\s*(\w+ (?:Evenings?|Mornings?|Afternoons?))\s*-/i) || [])[1];
+      const name = p.title.replace(/^\d+-Week Pottery Course:\s*/i, '').split(/\s+-\s+/)[0].trim();
+      c = {title: slot ? `${name} (${slot.toLowerCase().replace(/^./, x => x.toUpperCase())})` : name, start, last: end,
+        when: `${wd}s${tr ? ' ' + timeRange(tr[0], tr[1]) : ''}, ${shortDate(start)} to ${shortDate(end)}`};
+    } else {
+      // dated workshop sessions: "Thursday 11 March 2027, 6–9pm ... Thursday 25 March 2027, 6–9pm"
+      const ds = [...text.matchAll(new RegExp(`${WEEKDAY_RE}\\w*\\s+(\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_RE}(?:\\s+20\\d\\d)?),?\\s*([^.]*?(?:am|pm))`, 'gi'))];
+      if (!ds.length) { S.log(`commpottery: no dates in "${p.title}"`); continue; }
+      const dates = ds.map(m => dmy(m[2], yr)), tr = amPmRange(ds[0][4]);
+      const wd = WEEKDAYS[weekday(dates[0])];
+      const sameWd = dates.every(d => weekday(d) === weekday(dates[0]));
+      const lead = dates.length === 2 ? (sameWd ? `Two ${wd}s` : 'Two days') : dates.length > 2 ? `${wd}s` : wd;
+      c = {title: p.title.replace(/\s+/g, ' ').trim().replace(/^([A-Z\s#\d]+)$/, t => titleCase(t).replace(/#\s*/, '#')), start: dates[0], last: dates[dates.length - 1],
+        when: `${lead}, ${dates.length > 1 ? dates.slice(0, -1).map(d => +d.slice(8)).join(', ') + ' & ' : ''}${shortDate(dates[dates.length - 1])}${tr ? ', ' + timeRange(tr[0], tr[1]) : ''}`};
+    }
+    courses.push({...c, venue, price: null, places: null, url: base, mixed: kind === 'mixed' || undefined,
+      hide: !available ? 'Waitlist / sold out' : kind === 'hand' ? 'Hand-building' : null});
+  }
+  return {courses, until: 'only multi-week courses and private sessions'};
+}
+
+async function rwa(S) {
+  const coll = 'https://www.rwa.org.uk/collections/drawing-school-course';
+  const products = ((await S.get(`${coll}/products.json`)).products || []).filter(p => /^untutored-life-drawing-featuring-portrait-club/.test(p.handle));
+  if (!products.length) throw new Error('Untutored Life Drawing products not found');
+  const venue = "RWA, Queen's Road, Clifton";
+  const events = [], courses = [], seen = new Set();
+  let last = null;
+  for (const p of products) {
+    const text = stripTags(p.body_html).replace(/\s+/g, ' ');
+    const st = text.match(new RegExp(`Starts\\s+${WEEKDAY_RE}\\w*\\s+(\\d{1,2}\\s+${MONTH_RE}\\s+20\\d\\d)`, 'i'));
+    if (!st) { S.log(`rwa: no start date in ${p.handle}`); continue; }
+    const start = dmy(st[2]), weeks = +((text.match(/all\s+(\d+)\s+weeks/i) || text.match(/(\d+)\s+weeks/i) || [])[1] || 10);
+    const tr = amPmRange(text) || ['18:30', '20:30'];
+    const skip = new Set([...text.matchAll(new RegExp(`no (?:untutored life drawing )?session[^.]*?${WEEKDAY_RE}\\w*\\s+(\\d{1,2}\\s+${MONTH_RE}(?:\\s+20\\d\\d)?)`, 'gi'))].map(m => dmy(m[2], start.slice(0, 4))));
+    const sessions = [];
+    for (let d = start; sessions.length < weeks; d = addDays(d, 7)) if (!skip.has(d)) sessions.push(d);
+    const termEnd = sessions[sessions.length - 1];
+    if (termEnd > (last || '')) last = termEnd;
+    const drop = (text.match(/£\s?(\d+(?:\.\d\d)?) to attend on an ad hoc basis/i) || [])[1];
+    const block = (text.match(/BLOCK BOOK\s*:?\s*£\s?(\d+(?:\.\d\d)?)/i) || [])[1];
+    const available = (p.variants || []).some(v => v.available);
+    const isDropIn = /drop-in/.test(p.handle);
+    if (isDropIn) {
+      for (const d of sessions) if (!seen.has(d)) {
+        seen.add(d);
+        events.push({title: 'Untutored Life Drawing featuring Portrait Club', start: `${d}T${tr[0]}`, end: `${d}T${tr[1]}`, venue, url: `${coll}/products/${p.handle}`,
+          price: drop ? `£${drop}` : '£16', note: 'Untutored, live model · drop in and pay on the night · basic materials provided'});
+      }
+    } else {
+      const m = +start.slice(5, 7), term = m <= 3 ? 'spring' : m <= 7 ? 'summer' : 'autumn';
+      courses.push({title: `Untutored Life Drawing featuring Portrait Club (${term} term)`, start, last: termEnd, venue, places: null, url: `${coll}/products/${p.handle}`,
+        price: block ? `£${block}` : null, hide: available ? null : 'Waitlist / sold out',
+        when: `${WEEKDAYS[weekday(start)]}s ${timeRange(tr[0], tr[1])}, ${weeks} weeks to ${shortDate(termEnd)}${skip.size ? ` (no session ${[...skip].map(shortDate).join(', ')})` : ''}${drop ? ` · or £${drop} drop-in on the night` : ''}`});
+    }
+  }
+  return {events, courses, allowEmpty: true, until: last || undefined};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay, potstop, commpottery, rwa};
+
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
