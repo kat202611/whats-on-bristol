@@ -170,7 +170,72 @@ async function bpw(S) {
   return {events, courses};
 }
 
-const SOURCES = {bpw};
+// run fn over items, at most n at a time (be gentle with small booking sites)
+async function mapLimit(items, n, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all([...Array(Math.min(n, items.length))].map(async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }));
+  return out;
+}
+
+// Bookwhen agenda: rows with data-event="ev-xxxx-YYYYMMDDHHMMSS" and a title button.
+function bookwhenRows(html) {
+  const rows = [];
+  for (const m of html.matchAll(/<tr data-hook="agenda_list_item"[\s\S]*?data-event="(ev-[a-z0-9]+-(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)\d\d)"[\s\S]*?<td class="summary">([\s\S]*?)<\/td>/g)) {
+    rows.push({eventId: m[1], date: `${m[2]}-${m[3]}-${m[4]}`, time: `${m[5]}:${m[6]}`, text: stripTags(m[7]).replace(/\s+/g, ' ').trim()});
+  }
+  return rows;
+}
+// Bookwhen event page: tickets with title, price (incl. VAT) and booking state.
+function bookwhenTickets(html) {
+  const out = [];
+  for (const m of html.matchAll(/<tr class="ticket">([\s\S]*?)<\/tr>/g)) {
+    const t = m[1];
+    const title = stripTags((t.match(/ticket-summary-title__title">([\s\S]*?)<\/h4>/) || [])[1] || '').trim();
+    const priceTxt = stripTags((t.match(/<span class="price">([\s\S]*?)<\/span>\s*<\/td>/) || [])[1] || '');
+    const nums = [...priceTxt.matchAll(/£\s*([\d.]+)/g)].map(x => +x[1]);
+    const price = /free/i.test(priceTxt) ? 'Free' : nums.length ? '£' + String(+nums.reduce((a, b) => a + b, 0).toFixed(2)).replace(/\.0+$/, '') : null;
+    let attrs = {};
+    const am = t.match(/data-attrs="([^"]*)"/); if (am) try { attrs = JSON.parse(decode(am[1])); } catch { /* ignore */ }
+    out.push({title, price, attrs, full: attrs.sold_out === true || attrs.available_spaces === 0 || attrs.unavailable === true || attrs.cancelled === true});
+  }
+  return out;
+}
+
+async function terra(S) {
+  const base = 'https://bookwhen.com/throwing-on-the-wheel';
+  const rows = bookwhenRows(await S.get(base, {text: true})).filter(r => r.date >= TODAY && r.date <= END);
+  if (!rows.length) throw new Error('no Bookwhen rows');
+  const venue = 'Terra Café';
+  const events = await mapLimit(rows, 4, async r => {
+    const tickets = bookwhenTickets(await S.get(`${base}/e/${r.eventId}`, {text: true}));
+    const tk = tickets.find(t => /throwing on the wheel/i.test(t.title));
+    if (!tk) throw new Error('terra: no "Throwing On The Wheel" ticket on ' + r.eventId);
+    return {title: r.text, start: `${r.date}T${r.time}`, end: `${r.date}T${addMin(r.time, 120)}`, venue, url: base, price: tk.price, hide: tk.full ? 'Waitlist / sold out' : null};
+  });
+  // 7-week courses (Squarespace product; one variant per start date)
+  const courses = [];
+  const item = (await S.get('https://www.terracafe.co.uk/terra-ceramics/p/7-week-throwing-course-evening?format=json')).item;
+  const body = stripTags((item.excerpt || '') + ' ' + (item.body || ''));
+  const tm = body.match(/(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)?\s*[-–]\s*(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)/i);
+  const to24 = (h, m, ap) => `${pad((+h % 12) + (/pm/i.test(ap) ? 12 : 0))}:${m || '00'}`;
+  const st = tm ? to24(tm[1], tm[2], tm[3] || tm[6]) : null, en = tm ? to24(tm[4], tm[5], tm[6]) : null;
+  const weeks = (item.title.match(/(\d+)\s*week/i) || [])[1];
+  for (const v of item.variants || []) {
+    const label = Object.values(v.attributes || {}).join(' ');
+    const dm = label.match(new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_RE}\\s*(20\\d\\d)?`, 'i'));
+    if (!dm) continue;
+    const d = ymdFor(monthNum(dm[2]), +dm[1], dm[3]);
+    const price = v.priceMoney ? money(Math.round(+v.priceMoney.value * 100)) : null;
+    courses.push({title: item.title.replace(/\s*-\s*/, ' (').replace(/$/, ')').replace(/^\(\)$/, ''), start: d,
+      when: `${WEEKDAYS[weekday(d)]}s${st ? ' ' + timeRange(st, en) : ''}${weeks ? `, ${weeks} weeks` : ''}`,
+      venue, price, places: !v.unlimited && v.qtyInStock > 0 && v.qtyInStock <= 8 ? `${v.qtyInStock} place${v.qtyInStock === 1 ? '' : 's'} left` : null,
+      url: 'https://www.terracafe.co.uk' + item.fullUrl, last: weeks ? addDays(d, 7 * (weeks - 1)) : d,
+      hide: !v.unlimited && v.qtyInStock === 0 ? 'Waitlist / sold out' : (st && isWeekdayDaytime(d, st) ? 'Weekday daytime' : null)});
+  }
+  return {events, courses};
+}
+
+const SOURCES = {bpw, terra};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
@@ -201,7 +266,8 @@ function finishCourses(source, cs) {
   }
   return out;
 }
-const lastDate = (evs, cs) => [...evs.map(e => e.start.slice(0, 10)), ...cs.map(c => c.last || c.start)].sort().pop() || null;
+// last date a source lists anything bookable (hidden items don't count)
+const lastDate = (evs, cs) => [...evs.filter(e => !e.hide).map(e => e.start.slice(0, 10)), ...cs.filter(c => !c.hide).map(c => c.last || c.start)].sort().pop() || null;
 
 // ---- run ----
 (async () => {
