@@ -64,6 +64,30 @@ async function bcs(page) {
   });
 }
 
+async function ardagh(page) {
+  await page.goto('https://goteamup.com/p/9963921-ardagh-community-sauna/c/schedule', {timeout: 60000});
+  const evs = await page.evaluate(async ([a, b]) => {
+    const h = {'Accept': 'application/json', 'Teamup-Provider-ID': '9963921', 'Teamup-Request-Mode': 'customer'};
+    let url = `/api/v2/events?fields=id,name,max_occupancy,attending_count,starts_at,ends_at,is_full&page_size=100&sort=start&status=active&starts_at_gte=${a}&starts_at_lte=${b}`;
+    const out = []; let n = 0;
+    while (url && n++ < 20) { const r = await fetch(url, {headers: h}); if (!r.ok) throw new Error('ardagh HTTP ' + r.status); const j = await r.json(); out.push(...(j.results || [])); url = j.next || null; }
+    return out;
+  }, [new Date(now.getTime() - 864e5).toISOString(), new Date(now.getTime() + 16 * 864e5).toISOString()]);
+  return evs.map(e => {
+    if (e.is_full || EXCL.test(e.name)) return null;
+    // names look like "Friday Social Sauna Session £12.00" or "QUIET Sunday Social Sauna Session £12.00"
+    const price = (e.name.match(/£(\d+(?:\.\d\d)?)/) || [])[1];
+    const base = e.name.replace(/\s*£[\d.]+\s*$/, '').trim();
+    let label;
+    const m = base.match(/^(QUIET\s+)?\w+day\s+Social Sauna Session$/i);
+    if (m) label = m[1] ? 'Quiet' : '';
+    else label = base;
+    const pr = price ? '£' + String(+price).replace(/\.0+$/, '') : null;
+    const s = new Date(e.starts_at), en = new Date(e.ends_at);
+    return mk('ardagh', londonYMD(s), londonHM(s), londonHM(en), e.max_occupancy - e.attending_count, label, pr && pr !== '£12' ? pr : null);
+  });
+}
+
 async function suvi(page) {
   await page.goto('https://bookasession.org/suvi-sauna', {timeout: 60000});
   const ss = await page.evaluate(async () => { const r = await fetch('https://bookasession.org/suvi-sauna/sessions.json'); if (!r.ok) throw new Error('suvi HTTP ' + r.status); return (await r.json()).sessions; });
@@ -237,12 +261,13 @@ async function lido(page) {
 (async () => {
   const browser = await chromium.launch(process.env.HTTPS_PROXY ? {proxy: {server: process.env.HTTPS_PROXY}} : {});
   const ctx = await browser.newContext({locale: 'en-GB', timezoneId: 'Europe/London', viewport: {width: 1280, height: 900}});
-  const venues = {yard, bcs, suvi, orchard, wild, fireice, lido};
+  let venues = {yard, bcs, suvi, orchard, wild, fireice, lido, ardagh};
+  if (process.env.ONLY) venues = Object.fromEntries(Object.entries(venues).filter(([k]) => process.env.ONLY.split(',').includes(k))); // for testing one venue
   const slots = [], report = {}, failed = [], errors = {};
   await Promise.all(Object.entries(venues).map(async ([name, fn]) => {
     const page = await ctx.newPage();
     try {
-      const r = (await Promise.race([fn(page), sleep(240000).then(() => { throw new Error('timed out'); })])).filter(Boolean);
+      const r = (await Promise.race([fn(page), new Promise((_, rej) => setTimeout(() => rej(new Error('timed out')), 240000).unref())])).filter(Boolean);
       const ids = name === 'fireice' ? ['fireice', 'fireice_od'] : [name];
       if (!r.length) throw new Error('no slots found (layout may have changed)');
       slots.push(...r);
@@ -261,6 +286,9 @@ async function lido(page) {
   const uniq = new Map(); for (const s of slots) uniq.set([s.v, s.date, s.start, s.label].join('|'), s);
   const out = [...uniq.values()].sort((a, b) => (a.date + a.start + a.v).localeCompare(b.date + b.start + b.v));
   const venuesArr = JSON.parse(JSON.stringify(old.venues));
+  // venues added after the first data file was made
+  const NEW_VENUES = [{id: 'ardagh', name: 'Ardagh Community Sauna', area: 'Horfield Common', price: '£12', url: 'https://goteamup.com/p/9963921-ardagh-community-sauna/c/schedule', note: '60 min social sauna'}];
+  for (const v of NEW_VENUES) if (!venuesArr.some(x => x.id === v.id)) venuesArr.push(v);
   const twilight = out.some(s => s.v === 'lido' && s.start === '19:00');
   for (const v of venuesArr) if (v.id === 'lido') {
     const base = '2 hr guest swim with pool, sauna, steam room and hot tub';
