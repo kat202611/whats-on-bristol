@@ -41,6 +41,7 @@ const money = (minor, unit = 2) => { const v = minor / 10 ** unit; return '£' +
 const decode = s => String(s).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
   .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const stripTags = s => decode(String(s).replace(/<br\s*\/?>|<\/p>|<\/li>|<\/div>|<\/h\d>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t ]+/g, ' ').replace(/\n\s*/g, '\n').trim();
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); // "ACRO JAM" -> "Acro jam"
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---- shared rules (CLAUDE.md: hide rules, tags, beginner) ----
@@ -347,7 +348,37 @@ async function artspace(S) {
   return {events};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace};
+// all dates in the window falling on weekday wd
+const windowDays = wd => { const out = []; for (let d = TODAY; d <= END; d = addDays(d, 1)) if (weekday(d) === wd) out.push(d); return out; };
+// page HTML -> trimmed text lines (block-level breaks only, so inline fragments stay joined)
+const htmlLines = h => decode(h.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|h\d|li|tr)>/gi, '\n').replace(/<[^>]+>/g, ''))
+  .split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+async function albany(S) {
+  const page = 'https://www.albanycentre.org/classes';
+  const L = htmlLines(await S.get(page, {text: true}));
+  const events = [];
+  for (let i = 0; i + 2 < L.length; i++) {
+    if (!/^with /i.test(L[i + 1]) || !/^Time:/i.test(L[i + 2])) continue;
+    const title = `${L[i]} ${L[i + 1]}`.replace(/\s+/g, ' ');
+    const block = L.slice(i + 2, i + 8);
+    const time = block.find(x => /^Time:/i.test(x)), priceL = block.find(x => /^Price:/i.test(x)) || '', book = block.find(x => /^Booking Link:/i.test(x)) || '';
+    const wm = time.match(new RegExp(`${WEEKDAY_RE}s?\\b`, 'i'));
+    if (!wm) { S.log(`albany: no weekday in "${time}"`); continue; }
+    const ranges = [...time.matchAll(/(\d{1,2})[:.](\d\d)\s*(?:am|pm)?\s*-\s*(\d{1,2})[:.](\d\d)/gi)].map(m => [`${pad(m[1])}:${m[2]}`, `${pad(m[3])}:${m[4]}`]);
+    const pm = priceL.match(/£\s*([\d.]+)\s*drop-?in/i) || priceL.match(/£\s*([\d.]+)/);
+    const price = pm && /drop-?in/i.test(priceL) ? '£' + pm[1] : null;
+    const lm = book.match(/(?:https?:\/\/)?(?:www\.)?((?:bookwhen\.com|bookaby\.me)\/[\w-]+)/i);
+    const url = lm ? 'https://' + lm[1] : page;
+    let hide = null;
+    if (/hoop|acro jam|chinese pole/i.test(title)) hide = cap(title.match(/hoop|acro jam|chinese pole/i)[0]);
+    for (const d of windowDays(weekdayNum(wm[1]))) for (const [a, b] of ranges) events.push({title, start: `${d}T${a}`, end: `${d}T${b}`, venue: 'The Albany Centre', url, price, hide});
+  }
+  if (!events.length) throw new Error('no classes found');
+  return {events};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
