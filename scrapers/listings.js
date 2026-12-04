@@ -53,7 +53,7 @@ const ART = ['lifedrawing', 'rwa', 'arnolfini', 'drawingclub'];
 function commonHide(title) {
   if (/\b(kids?|teens?|adolescents?|child(ren)?|juniors?)\b/i.test(title)) return 'Kids / teens';
   if (/\b(mums?|mamas?|pregnan\w*|post-?natal|bab(y|ies))\b/i.test(title)) return 'Mums / pregnancy';
-  if (/\bmen'?s\b|\bseniors?\b/i.test(title)) return "Men's / senior";
+  if (/\bmen'?s\b|\bseniors?\b/i.test(title)) return 'Men’s / senior';
   if (/\b(waitlist|wait list|sold out)\b/i.test(title)) return 'Waitlist / sold out';
   return null;
 }
@@ -548,7 +548,31 @@ async function ae(S) {
   return {events, hidden, courses, notes, until: lastDate(events, courses) || undefined};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae};
+async function haven(S) {
+  // the Arketa schedule widget's own JSON API (app.arketa.co/iframe/thehaven/schedule)
+  const api = 'https://widget-api-tkaeguucxq-uc.a.run.app/YsHfq1usm8bWLzY0Vuc04nghc5v2/schedule';
+  const j = await S.get(`${api}?startDateTime=${TODAY}T00%3A00%3A00.000Z&endDateTime=${END}T23%3A59%3A59.000Z&timezone=Europe%2FLondon`);
+  const classes = (j.data && j.data.classes) || [];
+  if (!classes.length) throw new Error('no classes in the schedule');
+  const events = [];
+  for (const c of classes) {
+    if (c.canceled || c.display !== 'public' || c.location_type === 'livestream') continue;
+    const t = new Date(c.start_time * 1000);
+    const d = londonYMD(t), hm = londonHM(t);
+    const parts = c.name.split('|').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const title = parts[0], rest = parts.slice(1);
+    const note = [...rest, c.hostName ? `with ${c.hostName.trim()}` : null].filter(Boolean).join(' · ') || undefined;
+    const full = c.isWaitlistFull || (c.max_capacity > 0 && c.total_booked >= c.max_capacity) || c.waitlistLength > 0 || (!c.isBookable && c.unavailableReason);
+    let hide = commonHide(c.name);
+    if (!hide && /gentle/i.test(c.name) && !/yin yoga|pilates|reformer/i.test(title)) hide = 'Gentle';
+    if (!hide && /dessert|cheese|coffee|brunch|supper|table for/i.test(title)) hide = 'Food event';
+    if (!hide && full) hide = 'Waitlist / sold out';
+    events.push({title, start: `${d}T${hm}`, end: `${d}T${addMin(hm, c.duration || 60)}`, venue: 'The Haven', url: 'https://www.thehavenwellness.co.uk/classes', price: null, note, hide});
+  }
+  return {events};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
