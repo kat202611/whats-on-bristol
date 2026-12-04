@@ -649,7 +649,32 @@ async function craftfolks(S) {
   return {events, courses};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks};
+async function wildclay(S) {
+  // the Events Calendar widget's public JSON (plugin.eventscalendar.co iframe on /potteryworkshops)
+  const j = await S.get('https://inffuse.eventscalendar.co/api/v0.1/projects/proj_UUeCbBargNMeirQacL1HK/data/public/events?user=user_bEVpQ5O6Zg41rBOBG8pjr&app=calendar');
+  const list = Array.isArray(j.value) ? j.value : [];
+  if (!list.length) throw new Error('no events in the calendar data');
+  const events = [];
+  for (const e of list) {
+    const title = e.title.replace(/\s*\/\s*/g, ' / ').replace(/\s*&\s*/g, ' & ').replace(/\s+/g, ' ').trim();
+    const a = `${pad(e.startHour)}:${pad(e.startMinutes || 0)}`, b = e.endHour != null ? `${pad(e.endHour)}:${pad(e.endMinutes || 0)}` : null;
+    let dates = [e.startDate];
+    if (e.repeat && e.repeat.period === 'week' && e.repeat.week && Array.isArray(e.repeat.week.days)) {
+      dates = [];
+      for (const wd of e.repeat.week.days) for (const d of windowDays(wd)) if (d >= e.startDate && (!e.repeat.until || d <= e.repeat.until)) dates.push(d);
+    }
+    const wheel = /wheel throwing workshop/i.test(title);
+    for (const d of dates) {
+      if (d < TODAY || d > END) continue;
+      events.push({title, start: `${d}T${a}`, end: b ? `${d}T${b}` : null, venue: 'Wild Clay Studios', url: 'https://www.wildclaystudios.com/potteryworkshops',
+        price: wheel ? '£55' : null, hide: wheel ? null : (commonHide(title) || 'Hand-building')});
+    }
+  }
+  // "listed to": the calendar's last dated event
+  return {events, until: list.filter(e => !e.repeat).map(e => e.startDate).sort().pop()};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
