@@ -313,7 +313,41 @@ async function mudworks(S) {
   return {events, courses};
 }
 
-const SOURCES = {bpw, terra, mudworks};
+// "7:00 pm", "11am", "6.30pm" -> "19:00"
+function to24(s) {
+  const m = String(s).match(/(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)/i);
+  return m ? `${pad((+m[1] % 12) + (/pm/i.test(m[3]) ? 12 : 0))}:${m[2] || '00'}` : null;
+}
+// next date (today or later) falling on a weekday number
+const nextWeekday = wd => { for (let i = 0; i < 7; i++) { const d = addDays(TODAY, i); if (weekday(d) === wd) return d; } };
+
+async function artspace(S) {
+  const html = await S.get('https://artspace.uk/venue/the-island/dance-space/', {text: true});
+  const events = [];
+  const blocks = html.split(/<div class="hf_listing "/).slice(1);
+  if (!blocks.length) throw new Error('no listings on the page');
+  for (const b of blocks) {
+    const meta = stripTags((b.match(/<p class="meta">([\s\S]*?)<\/p>/) || [])[1] || '');
+    const url = (b.match(/class="hf_listing-left" href="([^"]+)"/) || [])[1];
+    const price = stripTags((b.match(/hf_listing-date_time">([\s\S]*?)<\/span>/) || [])[1] || '') || null;
+    const title = stripTags((b.match(/hf_listing-event_name">([\s\S]*?)<\/div>/) || [])[1] || '');
+    const t = to24(meta.split(/–|-/).pop());
+    if (!title || !t) continue;
+    let d = dayMonth(meta);
+    if (d && !d.ok) { S.log(`artspace: weekday doesn't match "${meta}"`); continue; }
+    d = d ? d.date : null;
+    if (!d) { // weekly class listed by weekday only ("Friday, no class 04/09 & 30/10 – 11:00 am"): next occurrence
+      const wm = meta.match(new RegExp(`^${WEEKDAY_RE}\\b`, 'i'));
+      if (!wm) continue;
+      d = nextWeekday(weekdayNum(wm[1]));
+    }
+    events.push({title, start: `${d}T${t}`, end: null, venue: 'The Island (Dance Space)', url, price: /£|free/i.test(price || '') ? price : null,
+      hide: /with AE Dance/i.test(title) ? 'Same class as AE listing' : null});
+  }
+  return {events};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
@@ -402,6 +436,13 @@ const lastDate = (evs, cs) => [...evs.filter(e => !e.hide).map(e => e.start.slic
   const all = {};
   for (const id of ORDER) all[id] = fresh[id] || keepOld(id);
 
+  // cross-source: Artspace lists AE's "Commercial (Beginners)" class at The Island; keep only the AE listing
+  if (fresh.artspace) {
+    const aeStarts = new Set(all.ae.events.filter(e => /commercial \(beginners\)/i.test(e.title)).map(e => e.start));
+    const dup = all.artspace.events.filter(e => /^commercial \(beginners\)$/i.test(e.title) && aeStarts.has(e.start));
+    all.artspace.events = all.artspace.events.filter(e => !dup.includes(e));
+    all.artspace.hidden.push(...dup.map(e => ({title: e.title, source: 'artspace', start: e.start, reason: 'Same class as AE listing'})));
+  }
   const events = ORDER.flatMap(id => all[id].events).sort((a, b) => (a.start + a.source + a.title).localeCompare(b.start + b.source + b.title));
   events.forEach((e, i) => { e.id = `${e.source}-${i + 1}`; });
   const hidden = ORDER.flatMap(id => all[id].hidden).sort((a, b) => (a.start + a.source).localeCompare(b.start + b.source));
