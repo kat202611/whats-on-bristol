@@ -850,6 +850,22 @@ const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecount
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
+// MANUAL=<file>: items read by hand (the cloud task that browses Headfirst and Bookeo), as
+// {"<source id>": {"events":[{title,start,end,venue,url,price,note?,full?,hide?}], "courses":[{title,start,when,venue,price,places,url,mixed?,full?,hide?}], "until"?: "..."}}.
+// They go through the same hide rules, tags and beginner flags as scraped items. Run with ONLY=<those ids>.
+if (process.env.MANUAL) {
+  const manual = JSON.parse(fs.readFileSync(process.env.MANUAL, 'utf8'));
+  for (const [id, m] of Object.entries(manual)) {
+    if (!ORDER.includes(id)) throw new Error(`MANUAL: unknown source "${id}"`);
+    SOURCES[id] = async () => ({
+      allowEmpty: true, until: m.until,
+      events: (m.events || []).map(e => ({...e, hide: e.hide || (e.full ? 'Waitlist / sold out' : POTTERY.includes(id) && clayKind(e.title) === 'hand' ? 'Hand-building' : null)})),
+      courses: (m.courses || []).map(c => ({...c, mixed: c.mixed || (POTTERY.includes(id) && clayKind(c.title) === 'mixed') || undefined,
+        hide: c.hide || (c.full ? 'Waitlist / sold out' : POTTERY.includes(id) && clayKind(c.title) === 'hand' ? 'Hand-building' : null)})),
+    });
+  }
+}
+
 // ---- post-processing shared by all sources ----
 function finishEvents(source, evs, hidden) {
   const out = [];
