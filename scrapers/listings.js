@@ -194,7 +194,7 @@ function bookwhenTickets(html) {
     const title = stripTags((t.match(/ticket-summary-title__title">([\s\S]*?)<\/h4>/) || [])[1] || '').trim();
     const priceTxt = stripTags((t.match(/<span class="price">([\s\S]*?)<\/span>\s*<\/td>/) || [])[1] || '');
     const nums = [...priceTxt.matchAll(/£\s*([\d.]+)/g)].map(x => +x[1]);
-    const price = /free/i.test(priceTxt) ? 'Free' : nums.length ? '£' + String(+nums.reduce((a, b) => a + b, 0).toFixed(2)).replace(/\.0+$/, '') : null;
+    const price = /free/i.test(priceTxt) ? 'Free' : nums.length ? money(Math.round(nums.reduce((a, b) => a + b, 0) * 100)) : null;
     let attrs = {};
     const am = t.match(/data-attrs="([^"]*)"/); if (am) try { attrs = JSON.parse(decode(am[1])); } catch { /* ignore */ }
     out.push({title, price, attrs, full: attrs.sold_out === true || attrs.available_spaces === 0 || attrs.unavailable === true || attrs.cancelled === true});
@@ -476,7 +476,79 @@ async function chancecounters(S) {
   return {events};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters};
+// Bookwhen agenda pages show ~40 rows; ?start=YYYY-MM-DD moves the window. Page until `until` (or maxPages).
+async function bookwhenAgenda(S, base, until, maxPages = 12) {
+  const seen = new Map();
+  let start = null;
+  for (let p = 0; p < maxPages; p++) {
+    const rows = bookwhenRows(await S.get(start ? `${base}?start=${start}` : base, {text: true}));
+    let added = 0;
+    for (const r of rows) if (!seen.has(r.eventId)) { seen.set(r.eventId, r); added++; }
+    const last = [...seen.values()].map(r => r.date).sort().pop();
+    if (!added || !last || last > until) break;
+    start = last; // a page can end part-way through a day: start the next one on that day (duplicates are dropped)
+  }
+  return [...seen.values()].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+const stripEmoji = s => s.replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}️⃣‍]/gu, '').replace(/\s+/g, ' ').trim();
+// "Mon, 2 Nov '26   6pm – 7pm GMT - done" lines on a Bookwhen course page
+function bookwhenCourseDates(html) {
+  const text = htmlLines(html).join('\n');
+  const sec = text.slice(text.indexOf('Course dates'), text.indexOf('Information') > text.indexOf('Course dates') ? text.indexOf('Information') : undefined);
+  const out = [];
+  for (const m of sec.matchAll(new RegExp(`${WEEKDAY_RE},?\\s+(\\d{1,2})\\s+${MONTH_RE}\\s+'(\\d\\d)\\s+([^\\n]*?)(?:\\s+[A-Z]{3,4})?(\\s+-\\s+done)?$`, 'gim'))) {
+    out.push({date: `20${m[4]}-${pad(monthNum(m[3]))}-${pad(m[2])}`, times: amPmRange(m[5]), done: !!m[6]});
+  }
+  return out;
+}
+
+async function ae(S) {
+  const base = 'https://bookwhen.com/aedancefitness';
+  const rows = await bookwhenAgenda(S, base, END);
+  if (!rows.length) throw new Error('no Bookwhen rows');
+  const events = [], hidden = [], courses = [], doneCourse = new Set();
+  const AE_HIDE = [[/musical theatre/i, 'Musical theatre'], [/\btap\b/i, 'Tap'], [/\bpointe\b/i, 'Pointe'], [/burlesque/i, 'Burlesque'], [/\bheels\b/i, 'Heels'], [/\bsalsa\b/i, 'Salsa'], [/\(int\/adv\)|\(adv\)|advanced/i, 'Int/Adv or advanced']];
+  const inWindow = rows.filter(r => r.date >= TODAY && r.date <= END && !(r.date === TODAY && r.time <= NOWHM));
+  const parsed = inWindow.map(r => {
+    const clean = stripEmoji(r.text).replace(/\s*\/\s*TERM\s*\d*\s*$/i, '').trim();
+    const [, title, venue] = clean.match(/^(.*?)\s+-\s*(.+)$/) || [null, clean, ''];
+    return {...r, clean, title: title.replace(/^Course:\s*/i, '').trim(), venue: venue.trim(), course: /\bcourse\b|^Course:/i.test(clean)};
+  });
+  await mapLimit(parsed, 4, async r => {
+    const start = `${r.date}T${r.time}`;
+    if (r.course) {
+      const html = await S.get(`${base}/e/${r.eventId}`, {text: true});
+      const dates = bookwhenCourseDates(html);
+      if (dates.some(d => d.done)) { r.hiddenReason = 'Multi-week course already under way'; return; }
+      if (dates[0] && dates[0].date !== r.date) return; // a later session of a course that starts in the window
+      const tk = bookwhenTickets(html)[0] || {};
+      const tr = dates[0] && dates[0].times;
+      r.courseItem = {title: r.title, start: r.date, last: dates.length ? dates[dates.length - 1].date : r.date, venue: r.venue, price: tk.price || null,
+        places: tk.attrs && tk.attrs.available_spaces > 0 ? placesLeft(tk.attrs.available_spaces) : null, url: `${base}/e/${r.eventId}`,
+        when: `${WEEKDAYS[weekday(r.date)]}s ${tr ? timeRange(tr[0], tr[1]) : timeRange(r.time, addMin(r.time, 60))}, ${dates.length || '?'} weeks to ${shortDate(dates.length ? dates[dates.length - 1].date : r.date)}`,
+        hide: tk.full ? 'Waitlist / sold out' : null};
+      return;
+    }
+    const keepFloorwork = /contemporary floorwork/i.test(r.title);
+    const rule = keepFloorwork ? null : AE_HIDE.find(([re]) => re.test(r.title));
+    if (rule || commonHide(r.title)) { r.event = {title: r.title, start, end: `${r.date}T${addMin(r.time, 60)}`, venue: r.venue, url: base, price: null, hide: rule ? rule[1] : null}; return; }
+    const tickets = bookwhenTickets(await S.get(`${base}/e/${r.eventId}`, {text: true}));
+    const tk = tickets.find(t => /individual class booking/i.test(t.title)) || tickets[0];
+    if (!tk) { S.log(`ae: no tickets on ${r.eventId}`); return; }
+    r.event = {title: r.title, start, end: `${r.date}T${addMin(r.time, 60)}`, venue: r.venue, url: base, price: tk.price, hide: tk.full ? 'Waitlist / sold out' : null};
+  });
+  for (const r of parsed) {
+    if (r.hiddenReason) {
+      if (!doneCourse.has(r.clean)) hidden.push({title: r.clean, source: 'ae', start: `${r.date}T${r.time}`, reason: r.hiddenReason});
+      doneCourse.add(r.clean);
+    } else if (r.courseItem) courses.push(r.courseItem);
+    else if (r.event) events.push(r.event);
+  }
+  const notes = courses.some(c => !c.hide) ? [] : [{source: 'ae', text: "AE Dance + Fitness hasn't listed next term's courses yet. Their current 7-week Total Beginner courses are under way.", url: base}];
+  return {events, hidden, courses, notes, until: lastDate(events, courses) || undefined};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
