@@ -217,20 +217,14 @@ const lastDate = (evs, cs) => [...evs.map(e => e.start.slice(0, 10)), ...cs.map(
   };
   let launching = null;
   const getCtx = () => (launching ||= launch());
-  const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
   const fresh = {}, report = {}, failed = [], errors = {}, logs = [];
   await Promise.all(run.map(async ([id, fn]) => {
     const pages = [];
     const S = {
       log: m => logs.push(m),
-      // JSON/HTML fetch without a browser page (cheap); falls back to the browser's request context if blocked
+      // plain JSON/HTML fetch without a browser page (cheap)
       get: async (url, {text = false} = {}) => {
-        let res = await fetch(url, {headers: {'User-Agent': UA, 'Accept': text ? 'text/html,*/*' : 'application/json,*/*'}});
-        if (res.status === 403 || res.status === 429) {
-          const c = await getCtx(); const r2 = await c.request.get(url);
-          if (!r2.ok()) throw new Error(`HTTP ${r2.status()} for ${url}`);
-          return text ? r2.text() : r2.json();
-        }
+        const res = await fetch(url, {headers: {'Accept': text ? 'text/html,*/*' : 'application/json,*/*'}});
         if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
         return text ? res.text() : res.json();
       },
