@@ -228,14 +228,92 @@ async function terra(S) {
     const price = v.priceMoney ? money(Math.round(+v.priceMoney.value * 100)) : null;
     courses.push({title: item.title.replace(/\s*-\s*/, ' (').replace(/$/, ')').replace(/^\(\)$/, ''), start: d,
       when: `${WEEKDAYS[weekday(d)]}s${st ? ' ' + timeRange(st, en) : ''}${weeks ? `, ${weeks} weeks` : ''}`,
-      venue, price, places: !v.unlimited && v.qtyInStock > 0 && v.qtyInStock <= 8 ? `${v.qtyInStock} place${v.qtyInStock === 1 ? '' : 's'} left` : null,
+      venue, price, places: v.unlimited ? null : placesLeft(v.qtyInStock),
       url: 'https://www.terracafe.co.uk' + item.fullUrl, last: weeks ? addDays(d, 7 * (weeks - 1)) : d,
       hide: !v.unlimited && v.qtyInStock === 0 ? 'Waitlist / sold out' : (st && isWeekdayDaytime(d, st) ? 'Weekday daytime' : null)});
   }
   return {events, courses};
 }
 
-const SOURCES = {bpw, terra};
+// "6pm - 8pm", "6:30pm - 8:30pm", "10am - 12:30pm", "6-8.30pm" -> ["18:00","20:00"]
+function amPmRange(s) {
+  const m = String(s).match(/(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)?\s*[-–]\s*(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)/i);
+  if (!m) return null;
+  const to24 = (h, mi, ap) => `${pad((+h % 12) + (/pm/i.test(ap) ? 12 : 0))}:${mi || '00'}`;
+  let ap1 = m[3];
+  if (!ap1) ap1 = /pm/i.test(m[6]) && +m[1] < 12 && +m[1] > +m[4] ? 'am' : m[6]; // "11-1pm" starts in the morning
+  return [to24(m[1], m[2], ap1), to24(m[4], m[5], m[6])];
+}
+// "Wednesday 16th December", "Tue 30th Jun", "Mon 11th Jan" -> {date, ok} (ok = weekday matches when one is given)
+function dayMonth(s, year) {
+  const m = String(s).match(new RegExp(`(?:\\b${WEEKDAY_RE}\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_RE}\\b`, 'i'));
+  if (!m) return null;
+  const date = ymdFor(monthNum(m[3]), +m[2], year);
+  return {date, ok: !m[1] || weekdayNum(m[1]) === weekday(date)};
+}
+const placesLeft = n => (n > 0 ? `${n} place${n === 1 ? '' : 's'} left` : null);
+const sqPrice = v => (v.priceMoney ? money(Math.round(+v.priceMoney.value * 100)) : null);
+const sqSoldOut = v => !v.unlimited && v.qtyInStock <= 0;
+
+async function mudworks(S) {
+  const site = 'https://www.mudworksbristol.com';
+  const events = [], courses = [];
+  // one-off workshops (Squarespace products, one variant per date)
+  const HAND = /mug|nerikomi|dish|plate|pinch|coil|lamp ?base|mushroom|jewellery|lantern|hand-?built|hand ?building|sculpt/i;
+  for (const it of (await S.get(`${site}/workshops?format=json`)).items || []) {
+    for (const v of it.variants || []) {
+      const label = Object.values(v.attributes || {}).join(' ');
+      const dm = dayMonth(label), tr = amPmRange(label);
+      if (!dm || !tr) continue;
+      if (!dm.ok) { S.log(`mudworks: skipped "${it.title}: ${label}" (weekday doesn't match date)`); continue; }
+      events.push({title: it.title, start: `${dm.date}T${tr[0]}`, end: `${dm.date}T${tr[1]}`, venue: 'Mudworks (Windmill Hill)', url: `${site}/workshops`, price: sqPrice(v),
+        hide: sqSoldOut(v) ? 'Waitlist / sold out' : HAND.test(it.title) && !/throw|wheel/i.test(it.title) ? 'Hand-building' : null});
+    }
+  }
+  // Open Access studio sessions (Acuity): the API returns the next day with times on or after startDate
+  const oa = 'https://mudworksbristolopenaccess.as.me/api/scheduling/v1/availability/times?owner=c41ae82a&calendarId=8781040&timezone=Europe%2FLondon';
+  for (const [typeId, mins] of [[79108271, 120], [79987367, 180]]) {
+    let from = TODAY;
+    for (let k = 0; k < 25 && from <= END; k++) {
+      const j = await S.get(`${oa}&appointmentTypeId=${typeId}&startDate=${from}`);
+      const days = Object.keys(j).filter(d => Array.isArray(j[d])).sort();
+      if (!days.length) break;
+      for (const d of days) for (const s of j[d]) {
+        const t = new Date(s.time.replace(/([+-]\d\d)(\d\d)$/, '$1:$2'));
+        const ymd = londonYMD(t), hm = londonHM(t);
+        events.push({title: 'Open Access studio session', start: `${ymd}T${hm}`, end: `${ymd}T${addMin(hm, mins)}`, venue: 'Mudworks (Windmill Hill)',
+          url: `${site}/open-studio-sessions`, price: mins === 180 ? '£30' : '£20', beginner: false,
+          note: 'Self-directed wheel and studio time, technicians on hand · for people with some pottery experience',
+          hide: s.slotsAvailable <= 0 ? 'Waitlist / sold out' : null});
+      }
+      const last = days[days.length - 1];
+      if (last < from) break;
+      from = addDays(last, 1);
+    }
+  }
+  // weekly courses: variants like "Tue 5th Jan - Tue 9th Feb, 6pm - 8:30pm (No class 2nd Feb)"
+  for (const it of (await S.get(`${site}/weekly-pottery-courses?format=json`)).items || []) {
+    if (/voucher/i.test(it.title)) continue;
+    const kind = clayKind(it.title);
+    for (const v of it.variants || []) {
+      const label = Object.values(v.attributes || {}).join(' ');
+      const [a, b] = label.split(/\s+[-–]\s+(?=(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun))/i);
+      const d1 = dayMonth(a), tr = amPmRange(label);
+      if (!d1 || !b) continue;
+      const d2m = dayMonth(b, d1.date.slice(0, 4));
+      let d2 = d2m.date; if (d2 < d1.date) d2 = `${+d2.slice(0, 4) + 1}${d2.slice(4)}`;
+      const skips = (label.match(/no class[^)]*/i) || [''])[0].split(/,|&|\band\b/).filter(x => /\d/.test(x)).length;
+      const weeks = Math.round((new Date(d2) - new Date(d1.date)) / 6048e5) + 1 - skips;
+      courses.push({title: it.title, start: d1.date, last: d2, venue: 'Mudworks', price: sqPrice(v), places: placesLeft(v.qtyInStock), url: site + it.fullUrl,
+        when: `${WEEKDAYS[weekday(d1.date)]}s ${tr ? timeRange(tr[0], tr[1]) : ''}, ${weeks} weeks to ${shortDate(d2)}`.replace(' ,', ','),
+        mixed: kind === 'mixed' || undefined,
+        hide: sqSoldOut(v) ? 'Waitlist / sold out' : kind === 'hand' ? 'Hand-building' : tr && isWeekdayDaytime(d1.date, tr[0]) ? 'Weekday daytime' : null});
+    }
+  }
+  return {events, courses};
+}
+
+const SOURCES = {bpw, terra, mudworks};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
