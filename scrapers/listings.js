@@ -674,7 +674,17 @@ async function wildclay(S) {
   return {events, until: list.filter(e => !e.repeat).map(e => e.startDate).sort().pop()};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay};
+async function potstop(S) {
+  // holding page (served with HTTP 503 while the new site is built)
+  const L = htmlLines(await S.get('https://potstop-pottery.co.uk/', {text: true, anyStatus: true}));
+  const text = L.join('\n');
+  if (!/coming soon|being created/i.test(text)) throw new Error('holding page has changed: check for a timetable');
+  const email = (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/) || ['potstop@hotmail.co.uk'])[0];
+  if (/term/i.test(text) && /\d{1,2}(st|nd|rd|th)? \w+ to/i.test(text)) S.log('potstop: holding page now lists term dates and class times; consider building courses from it');
+  return {events: [], courses: [], allowEmpty: true, until: `website being rebuilt, bookings by email (${email})`};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay, potstop};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
@@ -729,9 +739,9 @@ const lastDate = (evs, cs) => [...evs.filter(e => !e.hide && e.start.slice(0, 10
     const S = {
       log: m => logs.push(m),
       // plain JSON/HTML fetch without a browser page (cheap)
-      get: async (url, {text = false} = {}) => {
+      get: async (url, {text = false, anyStatus = false} = {}) => {
         const res = await fetch(url, {headers: {'Accept': text ? 'text/html,*/*' : 'application/json,*/*'}});
-        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+        if (!res.ok && !anyStatus) throw new Error(`HTTP ${res.status} for ${url}`);
         return text ? res.text() : res.json();
       },
       page: async () => { const p = await (await getCtx()).newPage(); pages.push(p); return p; },
