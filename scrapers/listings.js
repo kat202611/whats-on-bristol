@@ -240,10 +240,14 @@ async function terra(S) {
 function amPmRange(s) {
   const m = String(s).match(/(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)?\s*[-–]\s*(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)/i);
   if (!m) return null;
-  const to24 = (h, mi, ap) => `${pad((+h % 12) + (/pm/i.test(ap) ? 12 : 0))}:${mi || '00'}`;
-  let ap1 = m[3];
-  if (!ap1) ap1 = /pm/i.test(m[6]) && +m[1] < 12 && +m[1] > +m[4] ? 'am' : m[6]; // "11-1pm" starts in the morning
-  return [to24(m[1], m[2], ap1), to24(m[4], m[5], m[6])];
+  const h24 = (h, ap) => (+h % 12) + (/pm/i.test(ap) ? 12 : 0);
+  const eh = h24(m[4], m[6]), end = `${pad(eh)}:${m[5] || '00'}`;
+  let sh;
+  if (m[3]) sh = h24(m[1], m[3]);
+  else if (+m[1] === 12) sh = 12;                           // "12-1PM"
+  else if (/pm/i.test(m[6]) && +m[1] % 12 + 12 <= eh) sh = +m[1] % 12 + 12; // "4-6PM"
+  else sh = +m[1] % 12;                                     // "10-12PM", "11-1pm", "10:30-11:15AM"
+  return [`${pad(sh)}:${m[2] || '00'}`, end];
 }
 // "Wednesday 16th December", "Tue 30th Jun", "Mon 11th Jan" -> {date, ok} (ok = weekday matches when one is given)
 function dayMonth(s, year) {
@@ -378,7 +382,45 @@ async function albany(S) {
   return {events};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany};
+// "MIXED ABILITY SILKS" -> "Mixed Ability Silks"; small words lower-case
+const titleCase = s => s.toLowerCase().replace(/(^|[\s(\-–/])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s(To|And|Of|The|With|For|A|In|On)(?=\s)/g, (m, w) => ' ' + w.toLowerCase());
+
+async function bendy(S) {
+  const page = 'https://thebendystudio.com/timetables-booking/';
+  const html = await S.get(page, {text: true});
+  const table = (html.match(/<table id="tablepress-1"[\s\S]*?<\/table>/) || [])[0];
+  if (!table) throw new Error('timetable table not found');
+  const events = [];
+  for (const row of table.match(/<tr class="row-\d+">[\s\S]*?<\/tr>/g).slice(1)) {
+    const cells = [...row.matchAll(/<td class="column-(\d)">([\s\S]*?)<\/td>/g)].map(m => ({col: +m[1], html: m[2]}));
+    const label = stripTags((cells.find(c => c.col === 1) || {html: ''}).html);
+    const rowTime = amPmRange(label) || null;
+    for (const c of cells.filter(c => c.col >= 2)) {
+      const lines = stripTags(c.html).split('\n').map(x => x.trim()).filter(Boolean);
+      if (!lines.length) continue;
+      let [a, b] = [null, null];
+      if (/^\d/.test(lines[0])) {
+        const r = amPmRange(lines[0]);
+        if (r) [a, b] = r; else a = to24(lines[0]);
+        lines.shift();
+      } else if (rowTime) [a, b] = rowTime;
+      if (!a) { S.log(`bendy: no time for "${lines.join(' ')}"`); continue; }
+      const text = lines.join(' ').replace(/\s+/g, ' ');
+      const tm = text.match(/^(.*?)\s+WITH\s+(.+)$/i);
+      let name = (tm ? tm[1] : text).trim();
+      name = name.replace(/\bINT-ADV\b/i, 'Intermediate–Advanced').replace(/\bBEGINNERS-INTERS\b/i, 'Beginners–Intermediate').replace(/\s*\((MIXED ABILITY|BEGINNERS|PROGRESSION)\)/i, ', $1');
+      const title = titleCase(name).replace(/&amp;/g, '&') + (tm ? ` (${titleCase(tm[2].trim())})` : '');
+      const lm = c.html.match(/href="https?:\/\/(?:www\.)?((?:bookwhen\.com|bookaby\.me)\/[\w-]+)/i);
+      const days = windowDays((c.col - 1) % 7); // column 2 = Monday
+      const hideM = title.match(/hoop|yoga|pole|open practice/i);
+      for (const d of days) events.push({title, start: `${d}T${a}`, end: b ? `${d}T${b}` : null, venue: /^Portishead/i.test(title) ? 'Portishead' : 'The Bendy Studio',
+        url: lm ? 'https://' + lm[1] : page, price: null, hide: hideM ? cap(hideM[0]) : null});
+    }
+  }
+  return {events};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
