@@ -803,7 +803,10 @@ async function eventbriteDates(S, eventId) {
     if (t && t.free) price = 'Free';
     else if (t && t.cost) price = money(t.cost.value + (t.fee ? t.fee.value : 0));
   }
-  return {parent: ev, price, dates: dates.filter(d => d.status !== 'canceled' && d.status !== 'draft').map(d => ({
+  // the long description (special sessions are usually announced there)
+  let description = '';
+  try { description = stripTags((await get(`/events/${eventId}/description/`)).description || ''); } catch (e) { S.log(`eventbrite: no description for ${eventId}`); }
+  return {parent: ev, price, description, dates: dates.filter(d => d.status !== 'canceled' && d.status !== 'draft').map(d => ({
     date: d.start.local.slice(0, 10), start: d.start.local.slice(11, 16), end: d.end && d.end.local.slice(0, 10) === d.start.local.slice(0, 10) ? d.end.local.slice(11, 16) : null,
     full: !!(d.ticket_availability && (d.ticket_availability.is_sold_out || d.ticket_availability.has_available_tickets === false)),
     free: d.is_free, name: d.name && d.name.text, venue: d.venue && d.venue.name}))};
@@ -811,9 +814,18 @@ async function eventbriteDates(S, eventId) {
 
 async function lifedrawing(S) {
   const url = 'https://www.eventbrite.co.uk/e/life-drawing-in-bristol-tickets-1362812842899';
-  const {dates, price} = await eventbriteDates(S, '1362812842899');
+  const {dates, price, description} = await eventbriteDates(S, '1362812842899');
+  // sentences in the description that announce a special session on a given date, e.g. "Thursday 17th December is our Christmas party ..."
+  const special = {};
+  for (const sentence of description.split(/(?<=[.!?])\s+|\n+/)) {
+    if (!/christmas|party|special|festive|costume|theme/i.test(sentence)) continue;
+    for (const d of dates) {
+      const day = +d.date.slice(8), mon = MONTHS[+d.date.slice(5, 7) - 1];
+      if (new RegExp(`\\b${day}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${mon.slice(0, 3)}|${mon.slice(0, 3)}\\w*\\s+${day}(?:st|nd|rd|th)?\\b`, 'i').test(sentence)) special[d.date] = sentence.trim().replace(/\s+/g, ' ').slice(0, 140);
+    }
+  }
   const events = dates.map(d => ({title: 'Life Drawing in Bristol', start: `${d.date}T${d.start}`, end: d.end ? `${d.date}T${d.end}` : null, venue: 'Hamilton House, Stokes Croft', url,
-    price: d.free ? 'Free' : price, note: /christmas|party|special/i.test(d.name || '') ? `${d.name} · untutored, live model · materials provided` : 'Untutored, live model · all abilities · materials provided',
+    price: d.free ? 'Free' : price, note: special[d.date] ? `${special[d.date]} · untutored, live model` : 'Untutored, live model · all abilities · materials provided',
     hide: d.full ? 'Waitlist / sold out' : null}));
   // monthly portrait sessions at the Whitmore Tap (often between series)
   try {
