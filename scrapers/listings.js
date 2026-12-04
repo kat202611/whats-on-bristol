@@ -420,7 +420,40 @@ async function bendy(S) {
   return {events};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy};
+async function crc(S) {
+  const L = htmlLines(await S.get('https://www.cliftonrunningclub.com/crcsessions', {text: true})).map(x => x.replace(/[​ ]/g, '').trim()).filter(Boolean);
+  const from = L.findIndex((x, i) => /Times & Location$/.test(x) && /^Monday:?$/i.test(L[i + 1] || ''));
+  if (from < 0) throw new Error('"Times & Location" list not found');
+  const events = [];
+  let wd = -1;
+  for (const x of L.slice(from + 1)) {
+    if (/^Location$/i.test(x)) break;
+    const dm = x.match(new RegExp(`^${WEEKDAY_RE}:?$`, 'i'));
+    if (dm) { wd = weekdayNum(dm[1]); continue; }
+    const m = x.match(/^([\d:.\-–\s]+(?:am|pm))\s*[-–]\s*(.+)$/i);
+    if (!m || wd < 0) continue;
+    const r = amPmRange(m[1]); const a = r ? r[0] : to24(m[1]), b = r ? r[1] : null;
+    const name = m[2].trim();
+    for (const d of windowDays(wd)) {
+      const start = `${d}T${a}`, end = b ? `${d}T${b}` : null;
+      if (/^CRC Social Run$/i.test(name)) {
+        const sat = wd === 6;
+        events.push({title: 'CRC Social Run', start, end, venue: sat ? 'Victoria Rooms, Clifton Triangle' : 'Water tower, Clifton Down', url: 'https://www.cliftonrunningclub.com/freesocialruns',
+          price: 'Free', note: 'Easy, social pace · varied distances' + (sat ? ' · coffee and pastries after' : '')});
+      } else if (/^CRC Run Fitness$/i.test(name)) {
+        events.push({title: 'CRC Run Fitness', start, end, venue: 'Water tower, Clifton Down', url: 'https://www.cliftonrunningclub.com/freetaster', price: null,
+          note: 'Coached, mixed ability · members (£50/month) or book a taster'});
+      } else if (/yoga/i.test(name)) {
+        events.push({title: /^yoga$/i.test(name) ? 'Yoga (Clifton Yoga Club)' : name, start, end, venue: 'Clifton Yoga Club', url: '', hide: 'Yoga'});
+      } else if (/hiit/i.test(name)) {
+        events.push({title: name, start, end, venue: '', url: '', hide: 'HIIT'});
+      } else S.log(`crc: unknown session "${name}"`);
+    }
+  }
+  return {events};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
