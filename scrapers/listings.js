@@ -685,6 +685,11 @@ async function potstop(S) {
 }
 
 const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay, potstop};
+// testing only (DUMP set): fetch feeds of sources not built yet, to see their raw data
+if (process.env.DUMP) Object.assign(SOURCES, {
+  rwa: async S => { await S.get('https://www.rwa.org.uk/collections/drawing-school-course/products.json'); throw new Error('dump only'); },
+  commpottery: async S => { await S.get('https://www.thecommunitypottery.co.uk/collections/classes-and-workshops/products.json'); throw new Error('dump only'); },
+});
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
@@ -742,7 +747,12 @@ const lastDate = (evs, cs) => [...evs.filter(e => !e.hide && e.start.slice(0, 10
       get: async (url, {text = false, anyStatus = false} = {}) => {
         const res = await fetch(url, {headers: {'Accept': text ? 'text/html,*/*' : 'application/json,*/*'}});
         if (!res.ok && !anyStatus) throw new Error(`HTTP ${res.status} for ${url}`);
-        return text ? res.text() : res.json();
+        const body = await res.text();
+        if (process.env.DUMP) { // testing: keep raw responses
+          fs.mkdirSync(process.env.DUMP, {recursive: true});
+          fs.writeFileSync(`${process.env.DUMP}/${id}-${url.replace(/^https?:\/\//, '').replace(/[^\w.-]+/g, '_').slice(0, 150)}`, body);
+        }
+        return text ? body : JSON.parse(body);
       },
       page: async () => { const p = await (await getCtx()).newPage(); pages.push(p); return p; },
     };
