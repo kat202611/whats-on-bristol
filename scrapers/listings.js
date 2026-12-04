@@ -453,7 +453,30 @@ async function crc(S) {
   return {events};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc};
+async function chancecounters(S) {
+  const url = 'https://www.chanceandcounters.com/events/769/';
+  const L = htmlLines(await S.get(url, {text: true}));
+  const text = L.join('\n');
+  const body = text.slice(text.indexOf('Social Gaming'), text.indexOf('Next Event') > 0 ? text.indexOf('Next Event') : undefined);
+  const every = body.match(new RegExp(`every\\s+${WEEKDAY_RE}`, 'i'));
+  if (!every) throw new Error('page no longer says "every <day>" (may have stopped; check)');
+  if (/\b(no longer|paused|stopped|ended|discontinued)\b/i.test(body)) throw new Error('page suggests Social Gaming has stopped; check');
+  const r = amPmRange((body.match(/Time\s*\n\s*([^\n]+)/) || [])[1] || '') || ['18:00', '23:00'];
+  const price = (body.match(/£\s?\d+(?:\.\d\d)?/) || [null])[0];
+  // the page's own next date, and any dates it says are off
+  const nd = body.match(new RegExp(`Date\\s*\\n\\s*${MONTH_RE}\\s+(\\d{1,2})\\s+(20\\d\\d)`, 'i'));
+  const first = nd ? ymdFor(monthNum(nd[1]), +nd[2], nd[3]) : TODAY;
+  const off = new Set();
+  for (const line of body.split('\n').filter(x => /cancel|no social gaming|closed|not running|skip/i.test(x))) {
+    for (const m of line.matchAll(new RegExp(`(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_RE}|${MONTH_RE}\\s+(\\d{1,2})`, 'gi'))) off.add(m[1] ? ymdFor(monthNum(m[2]), +m[1]) : ymdFor(monthNum(m[3]), +m[4]));
+  }
+  const events = windowDays(weekdayNum(every[1])).filter(d => d >= first && !off.has(d)).map(d => ({
+    title: 'Social Gaming', start: `${d}T${r[0]}`, end: `${d}T${r[1]}`, venue: 'Chance & Counters, Gloucester Road', url, price,
+    note: 'Board game drop-in · come solo or in a small group and get matched with other players · no booking'}));
+  return {events};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
