@@ -30,6 +30,8 @@ jobs:
         shell: bash
         run: node scrapers/listings.js site/data.json site/data.json | tee /tmp/report.txt
         if: inputs.only == ''
+        env:
+          EVENTBRITE_TOKEN: ${{ secrets.EVENTBRITE_TOKEN }}
       # Test run (sources given): writes to /tmp, keeps raw responses, saves both as a download; no alerts, commit or deploy
       - name: Test run
         if: inputs.only != ''
@@ -37,6 +39,7 @@ jobs:
         run: DEBUG=1 DUMP=/tmp/raw node scrapers/listings.js site/data.json /tmp/test-data.json | tee /tmp/report.txt
         env:
           ONLY: ${{ inputs.only }}
+          EVENTBRITE_TOKEN: ${{ secrets.EVENTBRITE_TOKEN }}
         continue-on-error: true
       - name: Save the test output
         if: inputs.only != ''

@@ -771,7 +771,69 @@ async function rwa(S) {
   return {events, courses, allowEmpty: true, until: last || undefined};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay, potstop, commpottery, rwa};
+// ---- Eventbrite (official API; needs EVENTBRITE_TOKEN, a private token from the user's Eventbrite account) ----
+async function eventbriteDates(S, eventId) {
+  const api = 'https://www.eventbriteapi.com/v3';
+  const get = async path => {
+    const r = await fetch(api + path, {headers: {Authorization: `Bearer ${process.env.EVENTBRITE_TOKEN}`, Accept: 'application/json'}});
+    if (!r.ok) throw new Error(`Eventbrite API HTTP ${r.status} for ${path.split('?')[0]}`);
+    const body = await r.text();
+    if (process.env.DUMP) { fs.mkdirSync(process.env.DUMP, {recursive: true}); fs.writeFileSync(`${process.env.DUMP}/eventbrite-${path.replace(/[^\w.-]+/g, '_').slice(0, 120)}`, body); }
+    return JSON.parse(body);
+  };
+  const ev = await get(`/events/${eventId}/?expand=ticket_availability,venue`);
+  let dates = [ev];
+  const seriesId = ev.is_series_parent ? ev.id : ev.series_id;
+  if (seriesId) {
+    dates = [];
+    let cont = null;
+    for (let i = 0; i < 10; i++) {
+      const page = await get(`/series/${seriesId}/events/?time_filter=current_future&expand=ticket_availability,venue${cont ? `&continuation=${cont}` : ''}`);
+      dates.push(...(page.events || []));
+      if (!page.pagination || !page.pagination.has_more_items) break;
+      cont = page.pagination.continuation;
+    }
+  }
+  // price incl. fees, from the first date that has tickets on sale ("General Admission" total)
+  let price = null;
+  const sample = dates.find(d => d.ticket_availability && d.ticket_availability.has_available_tickets);
+  if (sample) {
+    const tc = await get(`/events/${sample.id}/ticket_classes/`);
+    const t = (tc.ticket_classes || []).find(t => /general/i.test(t.name)) || (tc.ticket_classes || [])[0];
+    if (t && t.free) price = 'Free';
+    else if (t && t.cost) price = money(t.cost.value + (t.fee ? t.fee.value : 0));
+  }
+  return {parent: ev, price, dates: dates.filter(d => d.status !== 'canceled' && d.status !== 'draft').map(d => ({
+    date: d.start.local.slice(0, 10), start: d.start.local.slice(11, 16), end: d.end && d.end.local.slice(0, 10) === d.start.local.slice(0, 10) ? d.end.local.slice(11, 16) : null,
+    full: !!(d.ticket_availability && (d.ticket_availability.is_sold_out || d.ticket_availability.has_available_tickets === false)),
+    free: d.is_free, name: d.name && d.name.text, venue: d.venue && d.venue.name}))};
+}
+
+async function lifedrawing(S) {
+  const url = 'https://www.eventbrite.co.uk/e/life-drawing-in-bristol-tickets-1362812842899';
+  const {dates, price} = await eventbriteDates(S, '1362812842899');
+  const events = dates.map(d => ({title: 'Life Drawing in Bristol', start: `${d.date}T${d.start}`, end: d.end ? `${d.date}T${d.end}` : null, venue: 'Hamilton House, Stokes Croft', url,
+    price: d.free ? 'Free' : price, note: /christmas|party|special/i.test(d.name || '') ? `${d.name} · untutored, live model · materials provided` : 'Untutored, live model · all abilities · materials provided',
+    hide: d.full ? 'Waitlist / sold out' : null}));
+  // monthly portrait sessions at the Whitmore Tap (often between series)
+  try {
+    const p = await eventbriteDates(S, '1980567768511');
+    for (const d of p.dates) events.push({title: 'Portrait Life Drawing', start: `${d.date}T${d.start}`, end: d.end ? `${d.date}T${d.end}` : null, venue: 'The Whitmore Tap, Whiteladies Road',
+      url: 'https://www.eventbrite.co.uk/e/portrait-life-drawing-in-bristol-tickets-1980567768511', price: d.free ? 'Free' : p.price, note: 'Portrait session · live model', hide: d.full ? 'Waitlist / sold out' : null});
+  } catch (e) { S.log(`lifedrawing: Whitmore Tap series not read (${e.message})`); }
+  return {events, allowEmpty: true};
+}
+
+async function drawingclub(S) {
+  const url = 'https://www.eventbrite.co.uk/e/weekly-drawing-club-bristol-free-central-tickets-1013863301427';
+  const {dates} = await eventbriteDates(S, '1013863301427');
+  return {allowEmpty: true, events: dates.map(d => ({title: 'Weekly Drawing Club Bristol', start: `${d.date}T${d.start}`, end: d.end ? `${d.date}T${d.end}` : null,
+    venue: "The Robin Hood, St Michael's Hill", url, price: 'Free', note: 'Chat and draw, upstairs in the pub · free · bring your own materials', hide: d.full ? 'Waitlist / sold out' : null}))};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks, wildclay, potstop, commpottery, rwa,
+  // Eventbrite sources run only once the token secret exists; until then they keep their current items
+  ...(process.env.EVENTBRITE_TOKEN ? {lifedrawing, drawingclub} : {})};
 
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
