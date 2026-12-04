@@ -238,7 +238,7 @@ async function terra(S) {
 
 // "6pm - 8pm", "6:30pm - 8:30pm", "10am - 12:30pm", "6-8.30pm" -> ["18:00","20:00"]
 function amPmRange(s) {
-  const m = String(s).match(/(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)?\s*[-–]\s*(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)/i);
+  const m = String(s).replace(/\s+(am|pm)\b/gi, '$1').match(/(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)?\s*(?:[-–]|to)\s*(\d{1,2})(?:[.:](\d\d))?\s*(am|pm)/i);
   if (!m) return null;
   const h24 = (h, ap) => (+h % 12) + (/pm/i.test(ap) ? 12 : 0);
   const eh = h24(m[4], m[6]), end = `${pad(eh)}:${m[5] || '00'}`;
@@ -572,7 +572,84 @@ async function haven(S) {
   return {events};
 }
 
-const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven};
+// the JSON array/object that starts right after `key` in a page (bracket-matched, string-aware)
+function jsonAfter(text, key) {
+  const i = text.indexOf(key); if (i < 0) return null;
+  let k = i + key.length; const open = text[k], close = open === '[' ? ']' : open === '{' ? '}' : null; if (!close) return null;
+  let depth = 0, inStr = false;
+  for (let j = k; j < text.length; j++) {
+    const ch = text[j];
+    if (inStr) { if (ch === '\\') j++; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true; else if (ch === open) depth++; else if (ch === close && --depth === 0) { try { return JSON.parse(text.slice(k, j + 1)); } catch { return null; } }
+  }
+  return null;
+}
+
+async function craftfolks(S) {
+  const site = 'https://www.craftfolks.co.uk';
+  const list = await S.get(`${site}/whatson`, {text: true});
+  const slugs = [...new Set([...list.matchAll(/craftfolks\.co\.uk\/product-page\/([a-z0-9-]+)/g)].map(m => m[1]))];
+  if (!slugs.length) throw new Error('no product links on /whatson');
+  const venue = 'Craft/Folks, Portland Square';
+  const events = [], courses = [];
+  await mapLimit(slugs, 3, async slug => {
+    const url = `${site}/product-page/${slug}`;
+    const html = await S.get(url, {text: true});
+    const ldm = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    if (!ldm) { S.log(`craftfolks: no product data on ${slug}`); return; }
+    const ld = JSON.parse(ldm[1]);
+    const name = decode(ld.name).replace(/\s+/g, ' ').trim();
+    if (/gift ?card|voucher/i.test(name)) return;
+    const desc = ld.description || '';
+    const field = k => ((desc.match(new RegExp(`(?:^|\\n)${k}\\s*\\n([\\s\\S]*?)(?:\\n\\s*\\n|$)`)) || [])[1] || '').replace(/\s+/g, ' ').trim();
+    const when = field('When'), priceTxt = field('Price');
+    const price = (priceTxt.match(/£\s?\d+(?:\.\d\d)?/) || [])[0] || (ld.offers && ld.offers.price ? money(Math.round(+ld.offers.price * 100)) : null);
+    const soldOut = ld.offers && /OutOfStock|SoldOut/i.test(ld.offers.availability || '');
+    const title = name.replace(new RegExp(`\\s*-\\s*(\\d{1,2}(?:st|nd|rd|th)?\\b.*|${MONTH_RE}\\b.*)$`, 'i'), '').trim();
+    const tr = amPmRange(when) || ((m => m && [`${pad(m[1])}:${m[2]}`, `${pad(m[3])}:${m[4]}`])(when.match(/(\d{1,2})[:.](\d\d)\s*(?:to|-|–)\s*(\d{1,2})[:.](\d\d)/)));
+    const isClay = /ceramic|clay|pottery/i.test(name);
+    const handOnly = isClay && clayKind(name + ' ' + desc) !== 'throwing' && clayKind(name + ' ' + desc) !== 'mixed';
+    const baseHide = soldOut ? 'Waitlist / sold out' : handOnly ? 'Hand-building' : null;
+    if (/open studio/i.test(name)) {
+      // dates are dropdown choices; each choice has its own stock
+      const opts = jsonAfter(html, '"options":') || [], items = jsonAfter(html, '"productItems":') || [];
+      const dateOpt = opts.find(o => /date/i.test(o.title));
+      for (const sel of (dateOpt ? dateOpt.selections : [])) {
+        const dm = dayMonth(sel.value); if (!dm || !tr) continue;
+        const it = items.find(x => (x.optionsSelections || []).includes(sel.id));
+        const out = it && it.isTrackingInventory && it.inventory && (it.inventory.status === 'out_of_stock' || it.inventory.quantity === 0);
+        events.push({title: name, start: `${dm.date}T${tr[0]}`, end: `${dm.date}T${tr[1]}`, venue, url, price,
+          note: 'Bring a project · machines and overlockers · all levels · community rate £15', hide: out ? 'Waitlist / sold out' : baseHide});
+      }
+      return;
+    }
+    // dates: "12th & 13th December", "Tuesday evenings 12th, 19th & 26th January", "Saturday, 27th February"
+    const src = new RegExp(`\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_RE}`, 'i').test(when) ? when : name;
+    const dm = src.match(new RegExp(`((?:\\d{1,2}(?:st|nd|rd|th)?(?:\\s*,\\s*|\\s*&\\s*|\\s+and\\s+)?)+)\\s+${MONTH_RE}`, 'i'));
+    if (!dm) { S.log(`craftfolks: no dates for "${name}"`); return; }
+    const days = [...dm[1].matchAll(/\d{1,2}/g)].map(x => ymdFor(monthNum(dm[2]), +x[0])).sort();
+    const wdm = src.match(new RegExp(`^\\s*${WEEKDAY_RE}\\b`, 'i'));
+    if (wdm && weekday(days[0]) !== weekdayNum(wdm[1])) { S.log(`craftfolks: skipped "${name}" (weekday doesn't match date)`); return; }
+    if (!tr && days.length < 2) { S.log(`craftfolks: no time for "${name}"`); return; }
+    const intro = (field('Experience') || '').toLowerCase();
+    if (days.length === 1) {
+      events.push({title, start: `${days[0]}T${tr[0]}`, end: `${days[0]}T${tr[1]}`, venue, url, price, hide: baseHide});
+    } else if (days.length === 2 && days[0] <= END && tr) {
+      events.push({title, start: `${days[0]}T${tr[0]}`, end: `${days[0]}T${tr[1]}`, venue, url, price, hide: baseHide,
+        note: `Two-day workshop: ${shortDate(days[0])} and ${shortDate(days[1])}, ${timeRange(tr[0], tr[1])}`});
+    } else {
+      const sameWd = days.every(d => weekday(d) === weekday(days[0]));
+      const dayList = days.length === 2 ? `${+days[0].slice(8)} & ${shortDate(days[1])}` : `${days.slice(0, -1).map(d => +d.slice(8)).join(', ')} & ${shortDate(days[days.length - 1])}`;
+      const lead = days.length === 2 && !sameWd ? 'Weekend workshop' : `${WEEKDAYS[weekday(days[0])]}s`;
+      courses.push({title, start: days[0], last: days[days.length - 1], venue: 'Craft/Folks', price, places: null, url,
+        when: `${lead}${lead.startsWith('Weekend') ? ',' : ''} ${dayList}${tr ? ', ' + timeRange(tr[0], tr[1]) : ''}${/absolute beginner/.test(intro) ? ' · absolute beginners' : ''}`,
+        hide: baseHide || (tr && isWeekdayDaytime(days[0], tr[0]) ? 'Weekday daytime' : null)});
+    }
+  });
+  return {events, courses};
+}
+
+const SOURCES = {bpw, terra, mudworks, artspace, albany, bendy, crc, chancecounters, ae, haven, craftfolks};
 const ORDER = ['ae', 'artspace', 'albany', 'bendy', 'haven', 'crc', 'lifedrawing', 'rwa', 'drawingclub', 'arnolfini', 'chancecounters', 'knitclub', 'craftfolks', 'fishponds', 'wildclay', 'bpw', 'terra', 'mudworks', 'potstop', 'commpottery'];
 const WEEKLY = ['albany', 'bendy', 'crc', 'chancecounters'];
 
@@ -604,7 +681,8 @@ function finishCourses(source, cs) {
   return out;
 }
 // last date a source lists anything bookable (hidden items don't count)
-const lastDate = (evs, cs) => [...evs.filter(e => !e.hide).map(e => e.start.slice(0, 10)), ...cs.filter(c => !c.hide).map(c => c.last || c.start)].sort().pop() || null;
+const lastDate = (evs, cs) => [...evs.filter(e => !e.hide && e.start.slice(0, 10) >= TODAY && e.start.slice(0, 10) <= END).map(e => e.start.slice(0, 10)),
+  ...cs.filter(c => !c.hide && c.start >= TODAY && c.start <= COURSE_END).map(c => c.last || c.start)].sort().pop() || null;
 
 // ---- run ----
 (async () => {
