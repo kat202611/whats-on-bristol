@@ -1,4 +1,4 @@
-{"updated":"2026-12-07T07:44",
+{"updated":"2026-12-07T12:20",
 "sources":[
 {"id":"ae","name":"AE Dance + Fitness","url":"https://www.aedancefitness.com/dance-class-bookings","until":"2026-12-18"},
 {"id":"artspace","name":"Artspace – The Island","url":"https://artspace.uk/venue/the-island/dance-space/","until":"2026-12-13"},
@@ -190,12 +190,6 @@
 {"id":"crc-166","source":"crc","title":"CRC Social Run","start":"2026-12-26T10:00","end":"2026-12-26T11:00","venue":"Victoria Rooms, Clifton Triangle","url":"https://www.cliftonrunningclub.com/freesocialruns","price":"Free","tags":["running"],"beginner":true,"note":"Easy, social pace · varied distances · coffee and pastries after"}
 ],
 "hidden":[
-{"title":"Deep Core Support","source":"haven","start":"2026-12-07T07:45","reason":"Waitlist / sold out"},
-{"title":"Throwing Drop-in Session","source":"fishponds","start":"2026-12-07T10:00","reason":"Weekday daytime"},
-{"title":"Pure Pilates","source":"haven","start":"2026-12-07T10:15","reason":"Waitlist / sold out"},
-{"title":"Senior Mindful Yoga","source":"haven","start":"2026-12-07T11:15","reason":"Men’s / senior"},
-{"title":"Portishead Daytime Pole (Kate)","source":"bendy","start":"2026-12-07T12:00","reason":"Pole"},
-{"title":"Throwing Drop-in Session","source":"fishponds","start":"2026-12-07T12:00","reason":"Weekday daytime"},
 {"title":"Open Access studio session","source":"mudworks","start":"2026-12-07T14:00","reason":"Weekday daytime"},
 {"title":"Kids Aerial Circus (Rhi)","source":"bendy","start":"2026-12-07T16:30","reason":"Kids / teens"},
 {"title":"Tap (Level 2)","source":"ae","start":"2026-12-07T18:00","reason":"Tap"},
@@ -436,7 +430,7 @@
 ],
 "courses":[
 {"source":"mudworks","title":"Improvers Throwing","start":"2027-01-05","when":"Tuesdays 6–8:30pm, 5 weeks to 2 Feb","venue":"Mudworks","price":"£250","places":"2 places left","url":"https://www.mudworksbristol.com/weekly-pottery-courses/p/improvers-wheel-throrwing-course","tags":["craft"]},
-{"source":"fishponds","title":"6 Week Improvers Throwing Course","start":"2027-01-06","when":"Wednesdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"5 places left","url":"https://fishpondspottery.co.uk/throwing-courses","tags":["craft"]},
+{"source":"fishponds","title":"6 Week Improvers Throwing Course","start":"2027-01-06","when":"Wednesdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"5 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
 {"source":"craftfolks","title":"Introduction to Quilt Making","start":"2027-01-09","when":"Weekend workshop, 9 & 10 Jan, 10am–4pm","venue":"Craft/Folks","price":"£245","places":null,"url":"https://www.craftfolks.co.uk/product-page/introduction-to-quilt-making-9th-10th-january","tags":["craft"]},
 {"source":"bpw","title":"Monday Pottery Throwing","start":"2027-01-11","when":"Mondays 6:45–9:15pm, 7 weeks","venue":"Bristol Pottery Workshops","price":"£259","places":null,"url":"https://bristolpotteryworkshops.co.uk/product/wednesday-pottery-throwing-18-45-21-15-11th-january-7-weeks/","tags":["craft"]},
 {"source":"bpw","title":"Tuesday General Pottery","start":"2027-01-12","when":"Tuesdays 7–9:30pm, 7 weeks · listing says \"January 14th\"; check the start date","venue":"Bristol Pottery Workshops","price":"£259","places":null,"mixed":true,"url":"https://bristolpotteryworkshops.co.uk/product/tuesday-pottery-19-00-21-30-12th-january/","tags":["craft"]},
@@ -446,21 +440,21 @@
 {"source":"craftfolks","title":"Introduction to Sewing Banners","start":"2027-01-16","when":"Weekend workshop, 16 & 17 Jan, 10am–4pm","venue":"Craft/Folks","price":"£225","places":null,"url":"https://www.craftfolks.co.uk/product-page/introduction-to-sewing-banners-16th-17th-january","tags":["craft"]},
 {"source":"craftfolks","title":"Intermediate Sewing: Workwear Smock","start":"2027-01-23","when":"Weekend workshop, 23 & 24 Jan, 10am–4pm","venue":"Craft/Folks","price":"£205","places":null,"url":"https://www.craftfolks.co.uk/product-page/intermediate-sewing-workwear-smock-23rd-22nd-january","tags":["craft"]},
 {"source":"craftfolks","title":"Introduction to Quilt Making","start":"2027-02-06","when":"Weekend workshop, 6 & 7 Feb","venue":"Craft/Folks","price":"£245","places":null,"url":"https://www.craftfolks.co.uk/product-page/introduction-to-quilt-making-february","tags":["craft"]},
-{"source":"fishponds","title":"Tanya Gomez – Throwing Large (masterclass)","start":"2027-02-06","when":"Two-day masterclass from Sat 6 Feb, 10am","venue":"Fishponds Pottery","price":"£400","places":"5 places left","url":"https://fishpondspottery.co.uk/masterclasses","tags":["craft"]},
+{"source":"fishponds","title":"Tanya Gomez – Throwing Large (masterclass)","start":"2027-02-06","when":"Two-day masterclass from Sat 6 Feb, 10am","venue":"Fishponds Pottery","price":"£400","places":"5 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
 {"source":"mudworks","title":"Improvers Throwing","start":"2027-02-09","when":"Tuesdays 6–8:30pm, 5 weeks to 9 Mar","venue":"Mudworks","price":"£250","places":"5 places left","url":"https://www.mudworksbristol.com/weekly-pottery-courses/p/improvers-wheel-throrwing-course","tags":["craft"]},
 {"source":"commpottery","title":"From Throwing to Glazing (Monday evenings)","start":"2027-02-15","when":"Mondays 6–9pm, 15 Feb to 22 Mar","venue":"The Community Pottery, St Anne's House","price":null,"places":null,"url":"https://www.thecommunitypottery.co.uk/collections/classes-and-workshops","tags":["craft"]},
 {"source":"commpottery","title":"From Throwing to Glazing (Tuesday evenings)","start":"2027-02-16","when":"Tuesdays 6–9pm, 16 Feb to 23 Mar","venue":"The Community Pottery, St Anne's House","price":null,"places":null,"url":"https://www.thecommunitypottery.co.uk/collections/classes-and-workshops","tags":["craft"]},
 {"source":"bpw","title":"Glaze Making and Chemistry Workshop","start":"2027-02-20","when":"Two Saturdays, 20 and 27 Feb","venue":"Bristol Pottery Workshops","price":"£265","places":null,"url":"https://bristolpotteryworkshops.co.uk/product/glaze-making-and-chemistry-workshop-2-days-saturday-20th-and-27th-february-2027/","tags":["craft"]},
 {"source":"commpottery","title":"Intro to Throwing and Handbuilding (Sunday mornings)","start":"2027-02-21","when":"Sundays 10:30am–1pm, 21 Feb to 28 Mar","venue":"The Community Pottery, St Anne's House","price":null,"places":null,"mixed":true,"url":"https://www.thecommunitypottery.co.uk/collections/classes-and-workshops","tags":["craft"]},
-{"source":"fishponds","title":"6 Week Improvers Throwing Course","start":"2027-02-24","when":"Wednesdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"6 places left","url":"https://fishpondspottery.co.uk/throwing-courses","tags":["craft"]},
+{"source":"fishponds","title":"6 Week Improvers Throwing Course","start":"2027-02-24","when":"Wednesdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"6 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
 {"source":"mudworks","title":"Beginners Throwing","start":"2027-02-24","when":"Wednesdays 6–8:30pm, 5 weeks to 24 Mar","venue":"Mudworks","price":"£250","places":"6 places left","url":"https://www.mudworksbristol.com/weekly-pottery-courses/p/throwing-for-beginners","tags":["craft"]},
 {"source":"commpottery","title":"Pasta Patera #4","start":"2027-03-11","when":"Two Thursdays, 11 & 25 Mar, 6–9pm","venue":"The Community Pottery, St Anne's House","price":null,"places":null,"url":"https://www.thecommunitypottery.co.uk/collections/classes-and-workshops","tags":["craft"]},
-{"source":"fishponds","title":"Jo Davies – Intro to Wheel-thrown Porcelain (masterclass)","start":"2027-03-13","when":"Two-day masterclass from Sat 13 Mar, 10am","venue":"Fishponds Pottery","price":"£400","places":"6 places left","url":"https://fishpondspottery.co.uk/masterclasses","tags":["craft"]},
+{"source":"fishponds","title":"Jo Davies – Intro to Wheel-thrown Porcelain (masterclass)","start":"2027-03-13","when":"Two-day masterclass from Sat 13 Mar, 10am","venue":"Fishponds Pottery","price":"£400","places":"6 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
 {"source":"mudworks","title":"Introduction to Pottery","start":"2027-04-05","when":"Mondays 6–8:30pm, 8 weeks to 24 May","venue":"Mudworks","price":"£350","places":"4 places left","mixed":true,"url":"https://www.mudworksbristol.com/weekly-pottery-courses/p/introduction-to-pottery-class","tags":["craft"]},
-{"source":"fishponds","title":"6 Week Improvers Throwing Course","start":"2027-04-14","when":"Wednesdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"6 places left","url":"https://fishpondspottery.co.uk/throwing-courses","tags":["craft"]},
-{"source":"fishponds","title":"6 Week Beginners Throwing Course","start":"2027-04-15","when":"Thursdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"6 places left","url":"https://fishpondspottery.co.uk/throwing-courses","tags":["craft"]},
-{"source":"fishponds","title":"Jihyun Kim – Gloop Glaze (masterclass)","start":"2027-04-24","when":"One-day masterclass, Sat 24 Apr, 10am","venue":"Fishponds Pottery","price":"£260","places":"8 places left","url":"https://fishpondspottery.co.uk/masterclasses","tags":["craft"]},
-{"source":"fishponds","title":"Louisa Taylor – Understanding Glaze (masterclass)","start":"2027-06-13","when":"One-day masterclass, Sun 13 Jun, 10am","venue":"Fishponds Pottery","price":"£225","places":"8 places left","url":"https://fishpondspottery.co.uk/masterclasses","tags":["craft"]}
+{"source":"fishponds","title":"6 Week Improvers Throwing Course","start":"2027-04-14","when":"Wednesdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"6 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
+{"source":"fishponds","title":"6 Week Beginners Throwing Course","start":"2027-04-15","when":"Thursdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"5 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
+{"source":"fishponds","title":"Jihyun Kim – Gloop Glaze (masterclass)","start":"2027-04-24","when":"One-day masterclass, Sat 24 Apr, 10am","venue":"Fishponds Pottery","price":"£260","places":"8 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
+{"source":"fishponds","title":"Louisa Taylor – Understanding Glaze (masterclass)","start":"2027-06-13","when":"One-day masterclass, Sun 13 Jun, 10am","venue":"Fishponds Pottery","price":"£225","places":"8 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]}
 ],
 "course_notes":[
 {"source":"ae","text":"AE Dance + Fitness hasn't listed next term's courses yet. Their current 7-week Total Beginner courses are under way.","url":"https://bookwhen.com/aedancefitness"}
