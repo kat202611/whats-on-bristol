@@ -1,7 +1,7 @@
-{"updated":"2026-12-11T20:24",
+{"updated":"2026-12-12T07:43",
 "sources":[
 {"id":"ae","name":"AE Dance + Fitness","url":"https://www.aedancefitness.com/dance-class-bookings","until":"2026-12-18"},
-{"id":"artspace","name":"Artspace – The Island","url":"https://artspace.uk/venue/the-island/dance-space/","until":"2026-12-17"},
+{"id":"artspace","name":"Artspace – The Island","url":"https://artspace.uk/venue/the-island/dance-space/","until":"2026-12-18"},
 {"id":"albany","name":"The Albany Centre","url":"https://www.albanycentre.org/classes","until":"weekly"},
 {"id":"bendy","name":"The Bendy Studio","url":"https://thebendystudio.com/timetables-booking/","until":"weekly"},
 {"id":"haven","name":"The Haven","url":"https://www.thehavenwellness.co.uk/classes","until":"2026-12-29"},
@@ -148,7 +148,8 @@
 {"id":"crc-124","source":"crc","title":"CRC Run Fitness","start":"2026-12-30T18:00","end":"2026-12-30T19:00","venue":"Water tower, Clifton Down","url":"https://www.cliftonrunningclub.com/freetaster","price":null,"tags":["running"],"beginner":true,"note":"Coached, mixed ability · members (£50/month) or book a taster"},
 {"id":"bendy-125","source":"bendy","title":"Handstands & Acro (Kate)","start":"2026-12-30T18:15","end":"2026-12-30T19:30","venue":"The Bendy Studio","url":"https://thebendystudio.com/timetables-booking/","price":null,"tags":["acro"],"beginner":false},
 {"id":"crc-126","source":"crc","title":"CRC Run Fitness","start":"2026-12-31T19:00","end":"2026-12-31T20:00","venue":"Water tower, Clifton Down","url":"https://www.cliftonrunningclub.com/freetaster","price":null,"tags":["running"],"beginner":true,"note":"Coached, mixed ability · members (£50/month) or book a taster"},
-{"id":"albany-127","source":"albany","title":"Aerial Conditioning + Play with Hazel Bennett","start":"2026-12-31T19:30","end":"2026-12-31T21:45","venue":"The Albany Centre","url":"https://www.albanycentre.org/classes","price":"£16","tags":["aerial","strength"],"beginner":false}
+{"id":"albany-127","source":"albany","title":"Aerial Conditioning + Play with Hazel Bennett","start":"2026-12-31T19:30","end":"2026-12-31T21:45","venue":"The Albany Centre","url":"https://www.albanycentre.org/classes","price":"£16","tags":["aerial","strength"],"beginner":false},
+{"id":"crc-128","source":"crc","title":"CRC Social Run","start":"2027-01-01T07:15","end":"2027-01-01T07:45","venue":"Water tower, Clifton Down","url":"https://www.cliftonrunningclub.com/freesocialruns","price":"Free","tags":["running"],"beginner":true,"note":"Easy, social pace · varied distances"}
 ],
 "hidden":[
 {"title":"Bristol HIIT Fitness","source":"crc","start":"2026-12-12T09:00","reason":"HIIT"},
@@ -255,6 +256,7 @@
 {"title":"Throwing On The Wheel","source":"terra","start":"2026-12-18T10:00","reason":"Weekday daytime"},
 {"title":"Hot Mamas: Christmas Cheer","source":"ae","start":"2026-12-18T10:20","reason":"Mums / pregnancy"},
 {"title":"Beginners–Intermediate Pole (Jess)","source":"bendy","start":"2026-12-18T10:30","reason":"Pole"},
+{"title":"Ballet To Not Necessarily Ballet Music","source":"artspace","start":"2026-12-18T11:00","reason":"Weekday daytime"},
 {"title":"Hot Mamas: Christmas Cheer","source":"ae","start":"2026-12-18T11:30","reason":"Mums / pregnancy"},
 {"title":"Open Practice (Libby)","source":"bendy","start":"2026-12-18T16:00","reason":"Open practice"},
 {"title":"3D Christmas decoration workshop","source":"wildclay","start":"2026-12-18T18:00","reason":"Hand-building"},
@@ -336,7 +338,7 @@
 {"title":"Open Practice","source":"bendy","start":"2026-12-30T10:00","reason":"Open practice"},
 {"title":"Open Access studio session","source":"mudworks","start":"2026-12-30T10:00","reason":"Weekday daytime"},
 {"title":"Mixed Ability Hoop (Alexa)","source":"bendy","start":"2026-12-30T12:15","reason":"Hoop"},
-{"title":"Wheel Throwing Taster","source":"mudworks","start":"2026-12-30T14:00","reason":"Weekday daytime"},
+{"title":"Wheel Throwing Taster","source":"mudworks","start":"2026-12-30T14:00","reason":"Waitlist / sold out"},
 {"title":"Adolescent Aerial (Rhi)","source":"bendy","start":"2026-12-30T16:45","reason":"Kids / teens"},
 {"title":"Acro Jam with Mabel Moll","source":"albany","start":"2026-12-30T18:00","reason":"Acro jam"},
 {"title":"Yoga (Outdoors)","source":"crc","start":"2026-12-30T18:00","reason":"Yoga"},
@@ -353,16 +355,21 @@
 {"title":"Improvers Hoop (Suzy)","source":"bendy","start":"2026-12-31T18:15","reason":"Hoop"},
 {"title":"Beginners Pole (Suzi)","source":"bendy","start":"2026-12-31T19:45","reason":"Pole"},
 {"title":"Beginners Hoop (Suzy)","source":"bendy","start":"2026-12-31T19:45","reason":"Hoop"},
-{"title":"Pole Heels, Progression (Anna)","source":"bendy","start":"2026-12-31T19:45","reason":"Pole"}
+{"title":"Pole Heels, Progression (Anna)","source":"bendy","start":"2026-12-31T19:45","reason":"Pole"},
+{"title":"Bristol HIIT Fitness","source":"crc","start":"2027-01-01T07:00","reason":"HIIT"},
+{"title":"Yoga (Clifton Yoga Club)","source":"crc","start":"2027-01-01T07:00","reason":"Yoga"},
+{"title":"Beginners–Intermediate Pole (Jess)","source":"bendy","start":"2027-01-01T10:30","reason":"Pole"},
+{"title":"Open Practice (Libby)","source":"bendy","start":"2027-01-01T16:00","reason":"Open practice"},
+{"title":"Aerial Hoop with Alexa Gibbens","source":"albany","start":"2027-01-01T18:30","reason":"Hoop"}
 ],
 "courses":[
 {"source":"fishponds","title":"6 Week Improvers Throwing Course","start":"2027-01-06","when":"Wednesdays from 6pm, 6 weeks","venue":"Fishponds Pottery","price":"£280","places":"3 places left","url":"https://fishpondspottery.co.uk/classes#book","tags":["craft"]},
 {"source":"craftfolks","title":"Introduction to Quilt Making","start":"2027-01-09","when":"Weekend workshop, 9 & 10 Jan, 10am–4pm","venue":"Craft/Folks","price":"£245","places":null,"url":"https://www.craftfolks.co.uk/product-page/introduction-to-quilt-making-9th-10th-january","tags":["craft"]},
 {"source":"bpw","title":"Monday Pottery Throwing (Improvers)","start":"2027-01-11","when":"Mondays 6:45–9:15pm, 7 weeks","venue":"Bristol Pottery Workshops","price":"£259","places":null,"url":"https://bristolpotteryworkshops.co.uk/product/wednesday-pottery-throwing-18-45-21-15-11th-january-7-weeks/","tags":["craft"]},
-{"source":"bpw","title":"Tuesday General Pottery","start":"2027-01-12","when":"Tuesdays 7–9:30pm, 7 weeks · listing says \"January 14th\"; check the start date","venue":"Bristol Pottery Workshops","price":"£259","places":null,"mixed":true,"url":"https://bristolpotteryworkshops.co.uk/product/tuesday-pottery-19-00-21-30-12th-january/","tags":["craft"]},
+{"source":"bpw","title":"Tuesday Throwing and Handbuilding","start":"2027-01-12","when":"Tuesdays 7–9:30pm, 7 weeks · listing says \"January 14th\"; check the start date","venue":"Bristol Pottery Workshops","price":"£259","places":null,"mixed":true,"url":"https://bristolpotteryworkshops.co.uk/product/tuesday-pottery-19-00-21-30-12th-january/","tags":["craft"]},
 {"source":"craftfolks","title":"Introduction to Sewing - A Beginners 3-week Course","start":"2027-01-12","when":"Tuesdays 12, 19 & 26 Jan, 6–9pm · absolute beginners","venue":"Craft/Folks","price":"£150","places":null,"url":"https://www.craftfolks.co.uk/product-page/introduction-to-sewing-a-beginners-workshop-3-week-course","tags":["craft"]},
 {"source":"rwa","title":"Untutored Life Drawing featuring Portrait Club (spring term)","start":"2027-01-13","when":"Wednesdays 6:30–8:30pm, 10 weeks to 24 Mar (no session 17 Feb) · or £16 drop-in on the night","venue":"RWA, Queen's Road, Clifton","price":"£150","places":null,"url":"https://www.rwa.org.uk/collections/drawing-school-course/products/untutored-life-drawing-featuring-portrait-club","tags":["art"]},
-{"source":"bpw","title":"Thursday Throwing (improvers)","start":"2027-01-14","when":"Thursdays 7–9:30pm, 7 weeks","venue":"Bristol Pottery Workshops","price":"£259","places":null,"url":"https://bristolpotteryworkshops.co.uk/product/thursday-pottery-throwing-course-19-00-21-30-14th-january-7-weeks/","tags":["craft"]},
+{"source":"bpw","title":"Thursday Throwing (Improvers)","start":"2027-01-14","when":"Thursdays 7–9:30pm, 7 weeks","venue":"Bristol Pottery Workshops","price":"£259","places":null,"url":"https://bristolpotteryworkshops.co.uk/product/thursday-pottery-throwing-course-19-00-21-30-14th-january-7-weeks/","tags":["craft"]},
 {"source":"craftfolks","title":"Introduction to Sewing Banners","start":"2027-01-16","when":"Weekend workshop, 16 & 17 Jan, 10am–4pm","venue":"Craft/Folks","price":"£225","places":null,"url":"https://www.craftfolks.co.uk/product-page/introduction-to-sewing-banners-16th-17th-january","tags":["craft"]},
 {"source":"craftfolks","title":"Intermediate Sewing: Workwear Smock","start":"2027-01-23","when":"Weekend workshop, 23 & 24 Jan, 10am–4pm","venue":"Craft/Folks","price":"£205","places":null,"url":"https://www.craftfolks.co.uk/product-page/intermediate-sewing-workwear-smock-23rd-22nd-january","tags":["craft"]},
 {"source":"craftfolks","title":"Introduction to Quilt Making","start":"2027-02-06","when":"Weekend workshop, 6 & 7 Feb","venue":"Craft/Folks","price":"£245","places":null,"url":"https://www.craftfolks.co.uk/product-page/introduction-to-quilt-making-february","tags":["craft"]},
