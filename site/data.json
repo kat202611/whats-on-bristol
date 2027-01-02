@@ -1,4 +1,4 @@
-{"updated":"2027-01-02T13:36",
+{"updated":"2027-01-02T17:42",
 "sources":[
 {"id":"ae","name":"AE Dance + Fitness","url":"https://www.aedancefitness.com/dance-class-bookings","until":"2027-02-10"},
 {"id":"artspace","name":"Artspace – The Island","url":"https://artspace.uk/venue/the-island/dance-space/","until":"2027-01-08"},
@@ -224,10 +224,10 @@
 {"id":"haven-200","source":"haven","title":"Whole Body Workout","start":"2027-01-22T09:00","end":"2027-01-22T09:45","venue":"The Haven","url":"https://www.thehavenwellness.co.uk/classes","price":null,"tags":["strength"],"beginner":false,"note":"Strength · Intense · with Pegah"},
 {"id":"haven-201","source":"haven","title":"Advanced Pilates","start":"2027-01-22T10:00","end":"2027-01-22T10:45","venue":"The Haven","url":"https://www.thehavenwellness.co.uk/classes","price":null,"tags":["pilates"],"beginner":false,"note":"Mat Pilates · Intense · with Pegah"},
 {"id":"haven-202","source":"haven","title":"Yin Yoga Practice","start":"2027-01-22T11:00","end":"2027-01-22T11:45","venue":"The Haven","url":"https://www.thehavenwellness.co.uk/classes","price":null,"tags":["yoga"],"beginner":false,"note":"Floor-based poses to release tension · Gentle · with Gait"},
-{"id":"haven-203","source":"haven","title":"Functional Resistance Training","start":"2027-01-22T17:15","end":"2027-01-22T18:00","venue":"The Haven","url":"https://www.thehavenwellness.co.uk/classes","price":null,"tags":["strength"],"beginner":false,"note":"Strength · Intense · with Rita Smith"}
+{"id":"haven-203","source":"haven","title":"Functional Resistance Training","start":"2027-01-22T17:15","end":"2027-01-22T18:00","venue":"The Haven","url":"https://www.thehavenwellness.co.uk/classes","price":null,"tags":["strength"],"beginner":false,"note":"Strength · Intense · with Rita Smith"},
+{"id":"fishponds-204","source":"fishponds","title":"Crafty Pottery","start":"2027-01-22T18:00","end":"2027-01-22T20:30","venue":"Fishponds Pottery","url":"https://fishpondspottery.co.uk/classes#book","price":"£65","tags":["craft"],"beginner":false,"note":"Throwing and handbuilding · no experience needed"}
 ],
 "hidden":[
-{"title":"Vase workshop","source":"wildclay","start":"2027-01-02T16:00","reason":"Hand-building"},
 {"title":"Open Practice","source":"bendy","start":"2027-01-03T11:00","reason":"Open practice"},
 {"title":"Pure Pilates","source":"haven","start":"2027-01-04T10:15","reason":"Waitlist / sold out"},
 {"title":"Beginner’s Ballet","source":"artspace","start":"2027-01-04T11:00","reason":"Weekday daytime"},
